@@ -180,7 +180,7 @@ async def _about(_, query: types.CallbackQuery):
     markup = buttons.ikm(
         [[buttons.ikb(text=query.lang["back"], callback_data="help home")]]
     )
-    if query.message.photo:
+    if query.message.media:
         await query.edit_message_caption(caption=text, reply_markup=markup)
     else:
         await query.edit_message_text(text=text, reply_markup=markup)
@@ -214,7 +214,7 @@ async def _help(_, query: types.CallbackQuery):
         text = query.lang[f"h_{data[1]}"]
         markup = buttons.help_markup(query.lang, True)
 
-    if query.message.photo:
+    if query.message.media:
         await query.edit_message_caption(caption=text, reply_markup=markup)
     else:
         await query.edit_message_text(text=text, reply_markup=markup)
