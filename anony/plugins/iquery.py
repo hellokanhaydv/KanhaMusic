@@ -38,7 +38,7 @@ async def inline_query_handler(_, query: types.InlineQuery):
                 f"<b>Viᥱᥕs:</b> <code>{views}</code>\n"
                 f"<b>Cɦᥲᥒᥒᥱᥣ:</b> <a href='{channellink}'>{channel}</a>\n"
                 f"<b>Pᥙδᥣisɦᥱɗ:</b> {published}\n\n"
-                f"<u><i>Fᥱᴛᥴɦᥱɗ δy {app.name}</i></u>"
+                f"<u>Fᥱᴛᥴɦᥱɗ δy {app.name}</u>"
             )
 
             answers.append(

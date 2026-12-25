@@ -35,7 +35,7 @@
     "gcast_end": "Br᧐ᥲɗᥴᥲsᴛᥱɗ ᴛɦᥱ ⲙᥱssᥲgᥱ ᴛ᧐ {0} gr᧐ᥙρs ᥲᥒɗ {1} ᥙsᥱrs.",
     "lang_choose": "Pᥣᥱᥲsᥱ ᥴɦ᧐᧐sᥱ ᴛɦᥱ ᥣᥲᥒgᥙᥲgᥱ y᧐ᥙ ᥕᥲᥒᴛ ᴛ᧐ sᥱᴛ f᧐r ᴛɦᥱ ᥴᥙrrᥱᥒᴛ ᥴɦᥲᴛ:",
     "lang_change": "Cɦᥲᥒgiᥒg ᴛɦᥱ ᥣᥲᥒgᥙᥲgᥱ ᧐f ᴛɦᥱ ᥴᥙrrᥱᥒᴛ ᥴɦᥲᴛ ᴛ᧐: {0}",
-    "lang_changed": "Tɦᥱ ᥣᥲᥒgᥙᥲgᥱ ᧐f ᴛɦᥱ ᥴᥙrrᥱᥒᴛ ᥴɦᥲᴛ ɦᥲs δᥱᥱᥒ ᥴɦᥲᥒgᥱɗ ᴛ᧐: <i>{0}</i>",
+    "lang_changed": "Tɦᥱ ᥣᥲᥒgᥙᥲgᥱ ᧐f ᴛɦᥱ ᥴᥙrrᥱᥒᴛ ᥴɦᥲᴛ ɦᥲs δᥱᥱᥒ ᥴɦᥲᥒgᥱɗ ᴛ᧐: {0}",
     "lang_same": "Tɦᥱ ᥣᥲᥒgᥙᥲgᥱ ᧐f ᴛɦᥱ ᥴᥙrrᥱᥒᴛ ᥴɦᥲᴛ is ᥲᥣrᥱᥲɗy sᥱᴛ ᴛ᧐: {0}",
     "log_fetch": "Fᥱᴛᥴɦiᥒg ᥣ᧐gs...",
     "log_not_found": "L᧐g fiᥣᥱ ɗ᧐ᥱsᥒ'ᴛ ᥱ᥊isᴛ.",
@@ -136,7 +136,7 @@
     "cat_admins": "Aɗⲙiᥒs",
     "cat_general": "Gᥱᥒᥱrᥲᥣ",
     "cat_sudoers": "Sᥙɗ᧐ᥱrs",
-    "help_menu": "⁉️ <u><b>Hᥱᥣρ ᥲᥒɗ ᥴ᧐ⲙⲙᥲᥒɗs:</b></u>\n\nTᥲρ ᥲᥒy ᥴᥲᴛᥱg᧐ry δᥱᥣ᧐ᥕ ᴛ᧐ ᥱ᥊ρᥣ᧐rᥱ ᥲ᥎ᥲiᥣᥲδᥣᥱ ᥴ᧐ⲙⲙᥲᥒɗs ᥲᥒɗ fᥱᥲᴛᥙrᥱs.\n\nℹ️ <i>Aᥣᥣ ᥴ᧐ⲙⲙᥲᥒɗs ᥴᥲᥒ δᥱ ᥙsᥱɗ ᥕiᴛɦ /</i>",
+    "help_menu": "⁉️ <u><b>Hᥱᥣρ ᥲᥒɗ ᥴ᧐ⲙⲙᥲᥒɗs:</b></u>\n\nTᥲρ ᥲᥒy ᥴᥲᴛᥱg᧐ry δᥱᥣ᧐ᥕ ᴛ᧐ ᥱ᥊ρᥣ᧐rᥱ ᥲ᥎ᥲiᥣᥲδᥣᥱ ᥴ᧐ⲙⲙᥲᥒɗs ᥲᥒɗ fᥱᥲᴛᥙrᥱs.\n\nℹ️ Aᥣᥣ ᥴ᧐ⲙⲙᥲᥒɗs ᥴᥲᥒ δᥱ ᥙsᥱɗ ᥕiᴛɦ /",
     "pl_youtube_only": "Oᥒᥣy Y᧐ᥙTᥙδᥱ ᥣiᥒκs ᥴᥲᥒ δᥱ sᥲ᥎ᥱɗ.",
     "pl_not_found": "S᧐ᥒg ᥒ᧐ᴛ f᧐ᥙᥒɗ.",
     "pl_add_usage": "<b>Usᥲgᥱ:</b> <code>/addplaylist song name or YouTube link</code>\nOr ᥙsᥱ iᴛ ᥕɦiᥣᥱ ᥲ Y᧐ᥙTᥙδᥱ s᧐ᥒg is ρᥣᥲyiᥒg.",
@@ -158,6 +158,7 @@
     "h_sudoers": "<u><b>Sᥙɗ᧐ᥱrs:</b></u>\n\n/ac , /activevc - Aᥴᴛi᥎ᥱ ᥴᥲᥣᥣs\n/broadcast [reply] - Br᧐ᥲɗᥴᥲsᴛ ᥲ ⲙᥱssᥲgᥱ\n/blacklist [id] - Bᥣ᧐ᥴκ ᥴɦᥲᴛ/ᥙsᥱr\n/unblacklist [id] - Uᥒδᥣ᧐ᥴκ\n/logs - L᧐g fiᥣᥱ\n/logger [on/off] - Pᥣᥲy ᥣ᧐ggᥱr\n/restart - Rᥱsᴛᥲrᴛ δ᧐ᴛ\n/addsudo , /rmsudo (᧐ᥕᥒᥱr) - Mᥲᥒᥲgᥱ sᥙɗ᧐ ᥙsᥱrs",
     "autoplay_on": "Aᥙᴛ᧐ρᥣᥲy is ᧐ᥒ.",
     "autoplay_off": "Aᥙᴛ᧐ρᥣᥲy is ᧐ff.",
-    "auto_promo": "<b>Uρgrᥲɗᥱ y᧐ᥙr ᥎᧐iᥴᥱ ᥴɦᥲᴛ ᥕiᴛɦ {0}</b> 🎧\n\nEᥒj᧐y ᥙᥒiᥒᴛᥱrrᥙρᴛᥱɗ, ɦigɦ-qᥙᥲᥣiᴛy ⲙᥙsiᥴ ᥲᥒɗ ᥎iɗᥱ᧐ sᴛrᥱᥲⲙiᥒg ɗirᥱᥴᴛᥣy iᥒ y᧐ᥙr Tᥱᥣᥱgrᥲⲙ gr᧐ᥙρs — ᥴ᧐ⲙρᥣᥱᴛᥱᥣy ᥲɗ-frᥱᥱ.\n\n• Sⲙ᧐᧐ᴛɦ ᥲᥙɗi᧐ & ᥎iɗᥱ᧐ ρᥣᥲyδᥲᥴκ\n• Sⲙᥲrᴛ qᥙᥱᥙᥱ, ᥣ᧐᧐ρ & iᥒsᴛᥲᥒᴛ ᥴ᧐ᥒᴛr᧐ᥣs\n• Pᥱrs᧐ᥒᥲᥣ sᥲ᥎ᥱɗ ρᥣᥲyᥣisᴛs f᧐r ᥱ᥎ᥱry ᥣisᴛᥱᥒᥱr\n\n<i>Iᥒ᥎iᴛᥱ ⲙᥱ ᴛ᧐ y᧐ᥙr gr᧐ᥙρ ᥲᥒɗ sᴛᥲrᴛ ᥎iδiᥒg ᴛ᧐ɗᥲy!</i>",
+    "auto_promo": "<b>Uρgrᥲɗᥱ y᧐ᥙr ᥎᧐iᥴᥱ ᥴɦᥲᴛ ᥕiᴛɦ {0}</b> 🎧\n\nEᥒj᧐y ᥙᥒiᥒᴛᥱrrᥙρᴛᥱɗ, ɦigɦ-qᥙᥲᥣiᴛy ⲙᥙsiᥴ ᥲᥒɗ ᥎iɗᥱ᧐ sᴛrᥱᥲⲙiᥒg ɗirᥱᥴᴛᥣy iᥒ y᧐ᥙr Tᥱᥣᥱgrᥲⲙ gr᧐ᥙρs — ᥴ᧐ⲙρᥣᥱᴛᥱᥣy ᥲɗ-frᥱᥱ.\n\n• Sⲙ᧐᧐ᴛɦ ᥲᥙɗi᧐ & ᥎iɗᥱ᧐ ρᥣᥲyδᥲᥴκ\n• Sⲙᥲrᴛ qᥙᥱᥙᥱ, ᥣ᧐᧐ρ & iᥒsᴛᥲᥒᴛ ᥴ᧐ᥒᴛr᧐ᥣs\n• Pᥱrs᧐ᥒᥲᥣ sᥲ᥎ᥱɗ ρᥣᥲyᥣisᴛs f᧐r ᥱ᥎ᥱry ᥣisᴛᥱᥒᥱr\n\nIᥒ᥎iᴛᥱ ⲙᥱ ᴛ᧐ y᧐ᥙr gr᧐ᥙρ ᥲᥒɗ sᴛᥲrᴛ ᥎iδiᥒg ᴛ᧐ɗᥲy!",
+    "owner": "˹ Oᥕᥒᥱr ˼",
     "update": "˹ Uρɗᥲᴛᥱ ˼"
 }
