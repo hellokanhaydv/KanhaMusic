@@ -7,6 +7,7 @@ from html import escape
 from pyrogram import enums, types
 
 from anony import app, config, db, lang, logger
+from anony.core.emoji import decorate
 from anony.helpers import buttons
 
 
@@ -56,7 +57,7 @@ async def join_request_welcome(_, request: types.ChatJoinRequest):
             chat_id=user.id,
             photo=config.START_IMG,
             has_spoiler=True,
-            caption=caption,
+            caption=decorate(caption),
             reply_markup=keyboard,
         )
     except Exception as ex:
