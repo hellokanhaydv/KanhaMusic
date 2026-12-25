@@ -7,6 +7,7 @@ from html import escape
 from pyrogram import errors, types
 
 from anony import app, config, db, lang, logger, tasks
+from anony.helpers._media import send_media
 
 
 async def send_promo(chat_id: int) -> None:
@@ -24,10 +25,14 @@ async def send_promo(chat_id: int) -> None:
         ]
     )
     try:
-        await app.send_photo(
-            chat_id=chat_id, photo=config.START_IMG, caption=text, reply_markup=markup
+        await send_media(
+            app, chat_id, config.START_IMG, caption=text, reply_markup=markup
         )
-    except errors.ChatSendPhotosForbidden:
+    except (
+        errors.ChatSendPhotosForbidden,
+        errors.ChatSendGifsForbidden,
+        errors.ChatSendMediaForbidden,
+    ):
         await app.send_message(chat_id=chat_id, text=text, reply_markup=markup)
 
 

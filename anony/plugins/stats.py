@@ -13,13 +13,15 @@ from pytgcalls import __version__ as pytgver
 
 from anony import app, config, db, lang, userbot
 from anony.plugins import all_modules
+from anony.helpers._media import reply_media
 
 
 @app.on_message(filters.command(["stats"]) & filters.group & ~app.bl_users)
 @lang.language()
 async def _stats(_, m: types.Message):
-    sent = await m.reply_photo(
-        photo=config.PING_IMG,
+    sent = await reply_media(
+        m,
+        config.PING_IMG,
         caption=m.lang["stats_fetching"],
     )
 

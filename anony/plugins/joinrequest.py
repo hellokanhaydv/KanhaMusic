@@ -9,6 +9,7 @@ from pyrogram import enums, types
 from anony import app, config, db, lang, logger
 from anony.core.emoji import decorate
 from anony.helpers import buttons
+from anony.helpers._media import send_media
 
 
 @app.on_chat_join_request(~app.bl_users)
@@ -53,9 +54,10 @@ async def join_request_welcome(_, request: types.ChatJoinRequest):
                 ],
             ]
         )
-        await app.send_photo(
-            chat_id=user.id,
-            photo=config.START_IMG,
+        await send_media(
+            app,
+            user.id,
+            config.START_IMG,
             has_spoiler=True,
             caption=decorate(caption),
             reply_markup=keyboard,

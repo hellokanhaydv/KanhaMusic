@@ -8,14 +8,16 @@ from pyrogram import enums, filters, types
 
 from anony import app, config, db, lang
 from anony.helpers import buttons, utils
+from anony.helpers._media import reply_media
 from anony.plugins.autobroadcast import send_promo
 
 
 @app.on_message(filters.command(["help"]) & filters.private & ~app.bl_users)
 @lang.language()
 async def _help(_, m: types.Message):
-    await m.reply_photo(
-        photo=config.START_IMG,
+    await reply_media(
+        m,
+        config.START_IMG,
         caption=m.lang["help_menu"],
         reply_markup=buttons.help_markup(m.lang),
         quote=True,
@@ -42,8 +44,9 @@ async def start(_, message: types.Message):
     )
 
     key = buttons.start_key(message.lang, private)
-    await message.reply_photo(
-        photo=config.START_IMG,
+    await reply_media(
+        message,
+        config.START_IMG,
         caption=_text,
         reply_markup=key,
         quote=not private,
