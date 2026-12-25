@@ -50,9 +50,9 @@ class Inline:
 
         if not remove:
             auto = (
-                "🔁 ᴛᴀᴘ ᴛᴏ ᴏғғ ᴀᴜᴛᴏᴘʟᴀʏ: ✅"
+                "🔁 ᴛᥲρ ᴛ᧐ ᧐ff ᥲᥙᴛ᧐ρᥣᥲy: ✅"
                 if chat_id in db.autoplay
-                else "🔁 ᴛᴀᴘ ᴛᴏ ᴏɴ ᴀᴜᴛᴏᴘʟᴀʏ: ❌"
+                else "🔁 ᴛᥲρ ᴛ᧐ ᧐ᥒ ᥲᥙᴛ᧐ρᥣᥲy: ❌"
             )
             paused = db.active_calls.get(chat_id) == 0
             action, icon = ("resume", "▷") if paused else ("pause", "▐▐")
@@ -60,7 +60,7 @@ class Inline:
             keyboard.append(
                 [
                     self.ikb(text=icon, callback_data=f"controls {action} {chat_id}"),
-                    self.ikb(text="＋ ᴀᴅᴅ ɪᴛ", callback_data=f"addpl {chat_id}"),
+                    self.ikb(text="＋ ᥲɗɗ iᴛ", callback_data=f"addpl {chat_id}"),
                     self.ikb(text="|▸▸", callback_data=f"controls skip {chat_id}"),
                 ]
             )
@@ -177,7 +177,7 @@ class Inline:
             [
                 [
                     self.ikb(text="❐", copy_text=link),
-                    self.ikb(text="Youtube", url=link),
+                    self.ikb(text="Y᧐ᥙᴛᥙδᥱ", url=link),
                 ],
             ]
         )

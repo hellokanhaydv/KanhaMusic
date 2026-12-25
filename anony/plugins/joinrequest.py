@@ -18,16 +18,16 @@ async def join_request_welcome(_, request: types.ChatJoinRequest):
 
     try:
         _lang = await lang.get_lang(request.chat.id)
-        group_title = escape(request.chat.title or "ᴛʜɪs ɢʀᴏᴜᴘ")
+        group_title = escape(request.chat.title or "ᴛɦis gr᧐ᥙρ")
         caption = (
-            f"<b>❏ ˹ᴡєʟᴄᴏϻє, {user.mention} 🇮🇳˼</b>\n\n"
-            f"˹ʏᴏᴜʀ ʀєǫᴜєsᴛ ᴛᴏ ᴊᴏɪη "
-            f"<b>{group_title}</b> ʜᴧs ʙєєη ʀєᴄєɪᴠєᴅ˼ ✅\n\n"
-            f"˹єηᴊσʏ ᴜηʟɪϻɪᴛєᴅ ϻᴜsɪᴄ ᴧηᴅ ᴠɪʙєs˼ 🎧\n\n"
-            f"❏ ʜɪɢʜ ǫᴜᴧʟɪᴛʏ ϻᴜsɪᴄ 🎶\n"
-            f"❏ ғᴧsᴛ & sϻᴏᴏᴛʜ ᴘʟᴧʏʙᴧᴄᴋ ♡\n"
-            f"❏ sᴛᴧʙʟє ϻᴜsɪᴄ єxᴘєʀɪєηᴄє ✨\n\n"
-            f"˹ᴜsє /start ᴛᴏ ʙєɢɪη˼"
+            f"<b>❏ ˹ᥕᥱᥣᥴ᧐ⲙᥱ, {user.mention} 🇮🇳˼</b>\n\n"
+            f"˹y᧐ᥙr rᥱqᥙᥱsᴛ ᴛ᧐ j᧐iᥒ "
+            f"<b>{group_title}</b> ɦᥲs δᥱᥱᥒ rᥱᥴᥱi᥎ᥱɗ˼ ✅\n\n"
+            f"˹ᥱᥒj᧐y ᥙᥒᥣiⲙiᴛᥱɗ ⲙᥙsiᥴ ᥲᥒɗ ᥎iδᥱs˼ 🎧\n\n"
+            f"❏ ɦigɦ qᥙᥲᥣiᴛy ⲙᥙsiᥴ 🎶\n"
+            f"❏ fᥲsᴛ & sⲙ᧐᧐ᴛɦ ρᥣᥲyδᥲᥴκ ♡\n"
+            f"❏ sᴛᥲδᥣᥱ ⲙᥙsiᥴ ᥱ᥊ρᥱriᥱᥒᥴᥱ ✨\n\n"
+            f"˹ᥙsᥱ /start ᴛ᧐ δᥱgiᥒ˼"
         )
         keyboard = buttons.ikm(
             [
