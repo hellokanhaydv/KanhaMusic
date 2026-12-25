@@ -9,6 +9,7 @@ import importlib
 
 from anony import (anon, app, config, db, logger,
                    stop, thumb, userbot, yt)
+from anony.core import emoji
 from anony.plugins import all_modules
 
 
@@ -31,6 +32,7 @@ async def idle():
 async def main():
     await db.connect()
     await app.boot()
+    await emoji.load()
     await userbot.boot()
     await anon.boot()
     await thumb.start()
