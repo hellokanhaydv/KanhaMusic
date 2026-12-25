@@ -6,6 +6,7 @@
 import pyrogram
 
 from anony import config, logger
+from anony.core import style
 
 
 class Bot(pyrogram.Client):
@@ -19,6 +20,7 @@ class Bot(pyrogram.Client):
             max_concurrent_transmissions=7,
             link_preview_options=pyrogram.types.LinkPreviewOptions(is_disabled=True),
         )
+        style.apply(self)
         self.owner = config.OWNER_ID
         self.logger = config.LOGGER_ID
         self.bl_users = pyrogram.filters.user()
