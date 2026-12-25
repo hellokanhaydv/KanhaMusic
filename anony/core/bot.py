@@ -39,6 +39,15 @@ class Bot(pyrogram.Client):
         self.username = self.me.username
         self.mention = self.me.mention
 
+        # A username link works for everyone; the ID link is the fallback.
+        self.owner_url = f"tg://openmessage?user_id={self.owner}"
+        try:
+            user = await self.get_users(self.owner)
+            if user.username:
+                self.owner_url = f"https://t.me/{user.username}"
+        except Exception as ex:
+            logger.warning(f"Owner lookup failed: {type(ex).__name__}")
+
         try:
             await self.send_message(self.logger, "B᧐ᴛ Sᴛᥲrᴛᥱɗ")
             get = await self.get_chat_member(self.logger, self.id)
