@@ -3,9 +3,12 @@
 # This file is part of AnonXMusic
 
 
+import asyncio
+from json import JSONDecodeError
+
 from ntgcalls import (ConnectionNotFound, TelegramServerError,
                       RTMPStreamingUnsupported, ConnectionError,
-                      TransportParseException)
+                      TransportParseException, FFmpegError)
 from pyrogram.errors import (ChatSendMediaForbidden, ChatSendPhotosForbidden,
                              MessageIdInvalid)
 from pyrogram.types import InputMediaPhoto, Message
@@ -65,6 +68,44 @@ class TgCall(PyTgCalls):
             pass
 
 
+    async def _start_stream(
+        self, client, chat_id: int, media: Media | Track, seek_time: int
+    ) -> None:
+        def build() -> types.MediaStream:
+            return types.MediaStream(
+                media_path=media.file_path,
+                audio_parameters=types.AudioQuality.HIGH,
+                video_parameters=types.VideoQuality.HD_720p,
+                audio_flags=types.MediaStream.Flags.REQUIRED,
+                video_flags=(
+                    types.MediaStream.Flags.AUTO_DETECT
+                    if media.video
+                    else types.MediaStream.Flags.IGNORE
+                ),
+                ffmpeg_parameters=f"-ss {seek_time}" if seek_time > 1 else None,
+            )
+
+        call_config = types.GroupCallConfig(auto_start=False)
+        try:
+            await client.play(chat_id=chat_id, stream=build(), config=call_config)
+        except (
+            exceptions.NoAudioSourceFound,
+            FFmpegError,
+            FileNotFoundError,
+            JSONDecodeError,
+            TimeoutError,
+        ) as ex:
+            # An instant-play link failed: download the song and try once more
+            if not isinstance(media, Track) or not media.file_path.startswith(
+                yt.stream_prefix
+            ):
+                raise
+            logger.warning("Instant play failed: %s", type(ex).__name__)
+            media.file_path = await yt.download(media.id, video=media.video)
+            if not media.file_path:
+                raise FileNotFoundError
+            await client.play(chat_id=chat_id, stream=build(), config=call_config)
+
     async def play_media(
         self,
         chat_id: int,
@@ -74,34 +115,23 @@ class TgCall(PyTgCalls):
     ) -> None:
         client = await db.get_assistant(chat_id)
         _lang = await lang.get_lang(chat_id)
-        _thumb = (
-            await thumb.generate(media)
-            if isinstance(media, Track)
-            else config.DEFAULT_THUMB
-        ) if config.THUMB_GEN else None
+        thumb_task = (
+            asyncio.create_task(thumb.generate(media))
+            if config.THUMB_GEN and isinstance(media, Track)
+            else None
+        )
 
         if not media.file_path:
             await message.edit_text(_lang["error_no_file"].format(config.SUPPORT_CHAT))
             media.message_id = 0
             return await self.play_next(chat_id)
 
-        stream = types.MediaStream(
-            media_path=media.file_path,
-            audio_parameters=types.AudioQuality.HIGH,
-            video_parameters=types.VideoQuality.HD_720p,
-            audio_flags=types.MediaStream.Flags.REQUIRED,
-            video_flags=(
-                types.MediaStream.Flags.AUTO_DETECT
-                if media.video
-                else types.MediaStream.Flags.IGNORE
-            ),
-            ffmpeg_parameters=f"-ss {seek_time}" if seek_time > 1 else None,
-        )
         try:
-            await client.play(
-                chat_id=chat_id,
-                stream=stream,
-                config=types.GroupCallConfig(auto_start=False),
+            await self._start_stream(client, chat_id, media, seek_time)
+            _thumb = (
+                await thumb_task
+                if thumb_task
+                else config.DEFAULT_THUMB if config.THUMB_GEN else None
             )
             if not seek_time:
                 media.time = 1
@@ -228,7 +258,9 @@ class TgCall(PyTgCalls):
         _lang = await lang.get_lang(chat_id)
         msg = await app.send_message(chat_id=chat_id, text=_lang["play_next"])
         if not media.file_path:
-            media.file_path = await yt.download(media.id, video=media.video)
+            media.file_path = yt.stream_url(
+                media.id, media.video
+            ) or await yt.download(media.id, video=media.video)
             if not media.file_path:
                 await self.play_next(chat_id)
                 return await msg.edit_text(
