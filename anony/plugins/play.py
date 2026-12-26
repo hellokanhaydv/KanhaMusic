@@ -8,7 +8,7 @@ from pathlib import Path
 from pyrogram import filters, types
 
 from anony import anon, app, config, db, lang, queue, tg, yt
-from anony.helpers import buttons, utils
+from anony.helpers import buttons, mention_of, utils
 from anony.helpers._play import checkUB
 
 
@@ -21,11 +21,14 @@ def playlist_to_queue(chat_id: int, tracks: list) -> str:
     return text
 
 @app.on_message(
-    filters.command(["play", "playforce", "vplay", "vplayforce"])
-    & filters.group
+    (
+        filters.command(["play", "playforce", "vplay", "vplayforce"])
+        & filters.group
+        | filters.command(["cplay", "cplayforce"]) & filters.channel
+    )
     & ~app.bl_users
 )
-@lang.language()
+@lang.language(channel=True)
 @checkUB
 async def play_hndlr(
     _,
@@ -37,7 +40,7 @@ async def play_hndlr(
 ) -> None:
     sent = await m.reply_text(m.lang["play_searching"])
     file = None
-    mention = m.from_user.mention
+    mention = mention_of(m)
     media = tg.get_media(m.reply_to_message) if m.reply_to_message else None
     tracks = []
 
@@ -102,7 +105,7 @@ async def play_hndlr(
                     file.url,
                     file.title,
                     file.duration,
-                    m.from_user.mention,
+                    mention,
                 ),
                 reply_markup=buttons.play_queued(
                     m.chat.id, file.id, m.lang["play_now"]

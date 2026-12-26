@@ -7,7 +7,7 @@ import json
 from functools import wraps
 from pathlib import Path
 
-from pyrogram import errors
+from pyrogram import enums, errors
 
 from anony import db, logger
 
@@ -56,7 +56,7 @@ class Language:
         files = {f.stem for f in self.lang_dir.glob("*.json")}
         return {code: self.lang_codes[code] for code in sorted(files)}
 
-    def language(self):
+    def language(self, channel: bool = False):
         def decorator(func):
             @wraps(func)
             async def wrapper(*args, **kwargs):
@@ -69,7 +69,12 @@ class Language:
                     None,
                 )
 
-                if not fallen.from_user:
+                # channel posts have no sender; only handlers that ask get them
+                if not fallen.from_user and not (
+                    channel
+                    and getattr(fallen, "chat", None)
+                    and fallen.chat.type == enums.ChatType.CHANNEL
+                ):
                     return
 
                 if hasattr(fallen, "chat"):

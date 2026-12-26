@@ -6,11 +6,17 @@
 from pyrogram import filters, types
 
 from anony import anon, app, db, lang
-from anony.helpers import can_manage_vc
+from anony.helpers import can_manage_vc, mention_of
 
 
-@app.on_message(filters.command(["end", "stop"]) & filters.group & ~app.bl_users)
-@lang.language()
+@app.on_message(
+    (
+        filters.command(["end", "stop"]) & filters.group
+        | filters.command(["cend", "cstop"]) & filters.channel
+    )
+    & ~app.bl_users
+)
+@lang.language(channel=True)
 @can_manage_vc
 async def _stop(_, m: types.Message):
     if len(m.command) > 1:
@@ -21,4 +27,4 @@ async def _stop(_, m: types.Message):
     if not call:
         return await m.reply_text(m.lang["not_playing"])
 
-    await m.reply_text(m.lang["play_stopped"].format(m.from_user.mention))
+    await m.reply_text(m.lang["play_stopped"].format(mention_of(m)))
