@@ -77,7 +77,10 @@ class Inline:
                 ]
             ]
         else:
-            cbs = ["playback", "controls", "playlists", "admins", "general", "sudoers"]
+            cbs = [
+                "playback", "controls", "playlists", "admins",
+                "general", "sudoers", "channel",
+            ]
             buttons = [
                 self.ikb(text=_lang[f"cat_{cb}"], callback_data=f"help {cb}")
                 for cb in cbs

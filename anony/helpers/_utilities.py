@@ -3,6 +3,7 @@
 # This file is part of AnonXMusic
 
 
+import asyncio
 import re
 
 from pyrogram import enums, types
@@ -12,7 +13,22 @@ from anony import app
 
 class Utilities:
     def __init__(self):
-        pass
+        self._tasks = set()
+
+    def delete_later(self, *messages: types.Message, delay: int = 5) -> None:
+        """Delete messages after a few seconds, without making the caller wait."""
+
+        async def _delete():
+            await asyncio.sleep(delay)
+            for message in messages:
+                try:
+                    await message.delete()
+                except Exception:
+                    pass  # already deleted, or the bot lacks the permission
+
+        task = asyncio.create_task(_delete())
+        self._tasks.add(task)  # keeps the task alive until it finishes
+        task.add_done_callback(self._tasks.discard)
 
     def format_eta(self, seconds: int) -> str:
         if seconds < 60:

@@ -133,7 +133,8 @@ async def _play_saved(
         queue.add(m.chat.id, track)
 
     if busy:
-        return await sent.edit_text(m.lang["pl_queued"].format(len(tracks)))
+        await sent.edit_text(m.lang["pl_queued"].format(len(tracks)))
+        return utils.delete_later(sent, m)
 
     first = tracks[0]
     first.message_id = sent.id
@@ -147,5 +148,8 @@ async def _play_saved(
     else:
         first.file_path = stream
 
-    await app.send_message(m.chat.id, m.lang["pl_queued"].format(len(tracks)))
+    notice = await app.send_message(
+        m.chat.id, m.lang["pl_queued"].format(len(tracks))
+    )
+    utils.delete_later(notice)
     await anon.play_media(chat_id=m.chat.id, message=sent, media=first)
