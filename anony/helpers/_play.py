@@ -33,21 +33,21 @@ def checkUB(play):
     async def wrapper(_, m: types.Message):
         channel = m.chat.type == enums.ChatType.CHANNEL
         if not m.from_user and not channel:
-            return await m.reply_text(m.lang["play_user_invalid"])
+            return await utils.notice(m, m.lang["play_user_invalid"])
 
         chat_id = m.chat.id
         if not channel and m.chat.type != enums.ChatType.SUPERGROUP:
-            await m.reply_text(m.lang["play_chat_invalid"])
+            await utils.notice(m, m.lang["play_chat_invalid"])
             return await app.leave_chat(chat_id)
 
         saved = m.command[0].lower().endswith("playplaylist")
         if not saved and not m.reply_to_message and (
             len(m.command) < 2 or (len(m.command) == 2 and m.command[1] == "-f")
         ):
-            return await m.reply_text(m.lang["cplay_usage" if channel else "play_usage"])
+            return await utils.notice(m, m.lang["cplay_usage" if channel else "play_usage"])
 
         if len(queue.get_queue(chat_id)) >= config.QUEUE_LIMIT:
-            return await m.reply_text(m.lang["play_queue_full"].format(config.QUEUE_LIMIT))
+            return await utils.notice(m, m.lang["play_queue_full"].format(config.QUEUE_LIMIT))
 
         force = m.command[0].endswith("force") or (
             len(m.command) > 1 and "-f" in m.command[1]
@@ -55,7 +55,7 @@ def checkUB(play):
         video = m.command[0][0] == "v" and config.VIDEO_PLAY
         url = None if saved else utils.get_url(m)
         if url and yt.invalid(url):
-            return await m.reply_text(m.lang["play_not_found"].format(config.SUPPORT_CHAT))
+            return await utils.notice(m, m.lang["play_not_found"].format(config.SUPPORT_CHAT))
         m3u8 = url and not yt.valid(url)
 
         play_mode = await db.get_play_mode(chat_id)
@@ -66,7 +66,7 @@ def checkUB(play):
                 and not await db.is_auth(chat_id, m.from_user.id)
                 and not m.from_user.id in app.sudoers
             ):
-                return await m.reply_text(m.lang["play_admin"])
+                return await utils.notice(m, m.lang["play_admin"])
 
         if chat_id not in db.active_calls:
             client = await db.get_client(chat_id)
@@ -81,7 +81,8 @@ def checkUB(play):
                             chat_id=chat_id, user_id=client.id
                         )
                     except Exception:
-                        return await m.reply_text(
+                        return await utils.notice(
+                            m,
                             m.lang["play_banned"].format(
                                 app.name,
                                 client.id,
@@ -90,7 +91,7 @@ def checkUB(play):
                             )
                         )
             except errors.ChatAdminRequired:
-                return await m.reply_text(m.lang["admin_required"])
+                return await utils.notice(m, m.lang["admin_required"])
             except errors.UserNotParticipant:
                 if m.chat.username:
                     invite_link = m.chat.username
@@ -100,9 +101,10 @@ def checkUB(play):
                         if not invite_link:
                             invite_link = await app.export_chat_invite_link(chat_id)
                     except errors.ChatAdminRequired:
-                        return await m.reply_text(m.lang["admin_required"])
+                        return await utils.notice(m, m.lang["admin_required"])
                     except Exception as ex:
-                        return await m.reply_text(
+                        return await utils.notice(
+                            m,
                             m.lang["play_invite_error"].format(type(ex).__name__)
                         )
 
@@ -119,20 +121,23 @@ def checkUB(play):
                     except errors.HideRequesterMissing:
                         pass
                     except Exception as ex:
-                        return await umm.edit_text(
+                        await umm.edit_text(
                             m.lang["play_invite_error"].format(type(ex).__name__)
                         )
+                        return utils.delete_later(umm, m)
                 except Exception as ex:
                     logger.error(f"Error joining chat - {chat_id}: {ex}")
-                    return await umm.edit_text(
+                    await umm.edit_text(
                         m.lang["play_invite_error"].format(type(ex).__name__)
                     )
+                    return utils.delete_later(umm, m)
 
                 await umm.delete()
 
             # in a channel only admins can speak in the voice chat
             if channel and not await make_speaker(chat_id, client.id):
-                return await m.reply_text(
+                return await utils.notice(
+                    m,
                     m.lang["cplay_need_admin"].format(client.mention)
                 )
 

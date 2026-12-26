@@ -9,7 +9,8 @@ from html import escape
 from pyrogram import enums, errors, filters, types
 
 from anony import anon, app, config, db, lang, queue, tg, yt
-from anony.helpers import Track, admin_check, buttons, can_manage_vc
+from anony.core.emoji import plain
+from anony.helpers import Track, admin_check, buttons, can_manage_vc, utils
 
 
 @app.on_callback_query(filters.regex("^cancel_dl") & ~app.bl_users)
@@ -30,7 +31,7 @@ async def _controls(_, query: types.CallbackQuery):
 
     if not await db.get_call(chat_id):
         try:
-            return await query.answer(query.lang["not_playing"], show_alert=True)
+            return await query.answer(plain(query.lang["not_playing"]), show_alert=True)
         except errors.QueryIdInvalid:
             try:
                 await query.message.delete()
@@ -53,7 +54,7 @@ async def _controls(_, query: types.CallbackQuery):
     if action == "pause":
         if not await db.playing(chat_id):
             return await query.answer(
-                query.lang["play_already_paused"], show_alert=True
+                plain(query.lang["play_already_paused"]), show_alert=True
             )
         await anon.pause(chat_id)
         if qaction:
@@ -65,7 +66,7 @@ async def _controls(_, query: types.CallbackQuery):
 
     elif action == "resume":
         if await db.playing(chat_id):
-            return await query.answer(query.lang["play_not_paused"], show_alert=True)
+            return await query.answer(plain(query.lang["play_not_paused"]), show_alert=True)
         await anon.resume(chat_id)
         if qaction:
             return await query.edit_message_reply_markup(
@@ -115,7 +116,9 @@ async def _controls(_, query: types.CallbackQuery):
 
     try:
         if action in ["skip", "replay", "stop"]:
-            await query.message.reply_text(reply, quote=False)
+            utils.delete_later(
+                await query.message.reply_text(reply, quote=False)
+            )
             await query.message.delete()
         else:
             mtext = re.sub(
