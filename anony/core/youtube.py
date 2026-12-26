@@ -9,6 +9,7 @@ import yt_dlp
 import random
 import asyncio
 import aiohttp
+from urllib.parse import urlencode
 from pathlib import Path
 
 from py_yt import Playlist, VideosSearch
@@ -189,6 +190,20 @@ class YouTube:
                 return track
         logger.warning("Autoplay found no song after %s", last.id)
         return None
+
+    @property
+    def stream_prefix(self) -> str:
+        return f"{config.API_URL}/download?"
+
+    def stream_url(self, video_id: str, video: bool = False) -> str | None:
+        """Link that ffmpeg can play while the song is still downloading.
+
+        The link carries the API key, so never log it.
+        """
+        if video or not config.API_KEY:
+            return None
+        query = urlencode({"url": video_id, "type": "audio", "api_key": config.API_KEY})
+        return self.stream_prefix + query
 
     async def api_download(self, video_id: str, video: bool, filename: str) -> str | None:
         if not config.API_KEY:
