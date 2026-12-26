@@ -59,6 +59,7 @@ async def play_hndlr(
             )
 
             if not tracks:
+                utils.delete_later(sent, m)
                 return await sent.edit_text(m.lang["playlist_error"])
 
             file = tracks[0]
@@ -68,6 +69,7 @@ async def play_hndlr(
             file = await yt.search(url, sent.id, video=video)
 
         if not file:
+            utils.delete_later(sent, m)
             return await sent.edit_text(
                 m.lang["play_not_found"].format(config.SUPPORT_CHAT)
             )
@@ -76,14 +78,17 @@ async def play_hndlr(
         query = " ".join(m.command[1:])
         file = await yt.search(query, sent.id, video=video)
         if not file:
+            utils.delete_later(sent, m)
             return await sent.edit_text(
                 m.lang["play_not_found"].format(config.SUPPORT_CHAT)
             )
 
     if not file:
+        utils.delete_later(sent, m)
         return await sent.edit_text(m.lang["play_usage"])
 
     if file.duration_sec > config.DURATION_LIMIT:
+        utils.delete_later(sent, m)
         return await sent.edit_text(
             m.lang["play_duration_limit"].format(config.DURATION_LIMIT // 60)
         )
@@ -132,6 +137,7 @@ async def play_hndlr(
             file.file_path = stream
 
     await anon.play_media(chat_id=m.chat.id, message=sent, media=file)
+    utils.delete_later(m)
     if not tracks:
         return
     added = playlist_to_queue(m.chat.id, tracks)

@@ -9,6 +9,7 @@ from html import escape
 from pyrogram import StopPropagation, enums, types
 
 from anony import app, db
+from anony.core.emoji import plain
 
 
 def admin_check(func):
@@ -16,9 +17,11 @@ def admin_check(func):
     async def wrapper(_, update: types.Message | types.CallbackQuery, *args, **kwargs):
         async def reply(text):
             if isinstance(update, types.Message):
-                return await update.reply_text(text)
+                from anony.helpers import utils
+
+                return await utils.notice(update, text)
             else:
-                return await update.answer(text, show_alert=True)
+                return await update.answer(plain(text), show_alert=True)
 
         chat = (
             update.chat
@@ -70,9 +73,13 @@ def can_manage_vc(func):
             return await func(_, update, *args, **kwargs)
 
         if isinstance(update, types.Message):
-            return await update.reply_text(update.lang["user_no_perms"])
+            from anony.helpers import utils
+
+            return await utils.notice(update, update.lang["user_no_perms"])
         else:
-            return await update.answer(update.lang["user_no_perms"], show_alert=True)
+            return await update.answer(
+                plain(update.lang["user_no_perms"]), show_alert=True
+            )
 
     return wrapper
 

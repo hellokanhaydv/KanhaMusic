@@ -70,7 +70,7 @@ async def _add(_, m: types.Message):
 async def _show(_, m: types.Message):
     songs = await db.get_playlist(m.from_user.id)
     if not songs:
-        return await m.reply_text(m.lang["pl_empty"])
+        return await utils.notice(m, m.lang["pl_empty"])
 
     text = m.lang["pl_title"].format(m.from_user.mention) + "<blockquote expandable>"
     for i, song in enumerate(songs, 1):
@@ -89,7 +89,7 @@ async def _delete(_, m: types.Message):
 
     songs = await db.get_playlist(m.from_user.id)
     if not songs:
-        return await m.reply_text(m.lang["pl_empty"])
+        return await utils.notice(m, m.lang["pl_empty"])
 
     arg = m.command[1].lower()
     if arg == "all":
@@ -116,7 +116,7 @@ async def _play_saved(
 ):
     songs = await db.get_playlist(m.from_user.id)
     if not songs:
-        return await m.reply_text(m.lang["pl_empty"])
+        return await utils.notice(m, m.lang["pl_empty"])
 
     sent = await m.reply_text(m.lang["playlist_fetch"])
     songs = [s for s in songs if s["duration_sec"] <= config.DURATION_LIMIT]
@@ -126,6 +126,7 @@ async def _play_saved(
         for song in songs[:max(free, 0)]
     ]
     if not tracks:
+        utils.delete_later(sent, m)
         return await sent.edit_text(m.lang["pl_nothing"])
 
     busy = await db.get_call(m.chat.id) or bool(queue.get_queue(m.chat.id))
@@ -153,3 +154,4 @@ async def _play_saved(
     )
     utils.delete_later(notice)
     await anon.play_media(chat_id=m.chat.id, message=sent, media=first)
+    utils.delete_later(m)

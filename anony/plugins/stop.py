@@ -6,7 +6,7 @@
 from pyrogram import filters, types
 
 from anony import anon, app, db, lang
-from anony.helpers import can_manage_vc, mention_of
+from anony.helpers import can_manage_vc, mention_of, utils
 
 
 @app.on_message(
@@ -25,6 +25,6 @@ async def _stop(_, m: types.Message):
     call = await db.get_call(m.chat.id)
     await anon.stop(m.chat.id)
     if not call:
-        return await m.reply_text(m.lang["not_playing"])
+        return await utils.notice(m, m.lang["not_playing"])
 
-    await m.reply_text(m.lang["play_stopped"].format(mention_of(m)))
+    await utils.notice(m, m.lang["play_stopped"].format(mention_of(m)))

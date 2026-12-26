@@ -101,6 +101,10 @@ class Utilities:
         return None
 
 
+    async def notice(self, m: types.Message, text: str, **kwargs) -> None:
+        """Reply with a short notice, then delete it along with the command."""
+        self.delete_later(await m.reply_text(text, **kwargs), m)
+
     async def play_log(
         self,
         m: types.Message,

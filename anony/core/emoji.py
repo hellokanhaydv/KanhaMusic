@@ -2,6 +2,8 @@
 # Telegram shows them only if the bot owner has Telegram Premium.
 
 
+import re
+
 from pyrogram import raw
 
 from anony import app, config, lang, logger
@@ -16,7 +18,15 @@ ICONS = {
     "play_resumed": "▶️", "play_skipped": "⏭", "play_replayed": "🔁",
     "play_stopped": "⏹", "playlist_queued": "📝", "queue_curr": "🎧",
     "pl_title": "📂", "pinging": "⏳", "ping_pong": "🏓", "stats_user": "📊",
-    "auto_promo": "🔥",
+    "auto_promo": "🔥", "h_channel": "📢", "play_again": "🔁",
+    "cplay_usage": "ℹ️", "play_usage": "ℹ️", "cplay_need_admin": "⚠️",
+    "admin_required": "⚠️", "play_admin": "👮", "user_no_perms": "🚫",
+    "not_playing": "🔇", "play_already_paused": "⚠️", "play_not_paused": "⚠️",
+    "play_duration_limit": "⏳", "play_queue_full": "📛", "play_invite": "📨",
+    "play_invite_error": "❌", "play_not_found": "❌", "play_banned": "🚫",
+    "error_no_audio": "❌", "error_no_call": "❌", "error_no_file": "❌",
+    "error_tg_server": "❌", "error_rtmp": "❌", "pl_queued": "📝",
+    "pl_empty": "📂", "pl_nothing": "📂",
 }
 INLINE = ("🥀", "🎧", "🎋", "⁉️", "ℹ️", "🎶", "✅", "✨")
 
@@ -34,6 +44,11 @@ def premium(emoji: str) -> str:
         _pack[sum(map(ord, plain)) % len(_pack)],
     )
     return f'<emoji id="{doc_id}">{alt}</emoji>'
+
+
+def plain(text: str) -> str:
+    """Drop premium emoji tags for pop-up alerts, which are plain text."""
+    return re.sub(r"</?emoji[^>]*>", "", text)
 
 
 def decorate(text: str) -> str:

@@ -17,7 +17,7 @@ from pytgcalls.pytgcalls_session import PyTgCallsSession
 
 from anony import (app, config, db, lang, logger,
                    queue, thumb, userbot, yt)
-from anony.helpers import Media, Track, buttons
+from anony.helpers import Media, Track, buttons, utils
 
 
 class TgCall(PyTgCalls):
@@ -122,6 +122,7 @@ class TgCall(PyTgCalls):
         )
 
         if not media.file_path:
+            utils.delete_later(message)
             await message.edit_text(_lang["error_no_file"].format(config.SUPPORT_CHAT))
             media.message_id = 0
             return await self.play_next(chat_id)
@@ -170,20 +171,25 @@ class TgCall(PyTgCalls):
                         )
                     media.message_id = sent.id
         except FileNotFoundError:
+            utils.delete_later(message)
             await message.edit_text(_lang["error_no_file"].format(config.SUPPORT_CHAT))
             await self.play_next(chat_id)
         except exceptions.NoActiveGroupCall:
             await self.stop(chat_id, delete=False)
+            utils.delete_later(message)
             await message.edit_text(_lang["error_no_call"])
         except exceptions.NoAudioSourceFound:
+            utils.delete_later(message)
             await message.edit_text(_lang["error_no_audio"])
             await self.play_next(chat_id)
         except (ConnectionError, ConnectionNotFound, TelegramServerError,
                 TransportParseException, TimeoutError):
             await self.stop(chat_id, delete=False)
+            utils.delete_later(message)
             await message.edit_text(_lang["error_tg_server"])
         except RTMPStreamingUnsupported:
             await self.stop(chat_id, delete=False)
+            utils.delete_later(message)
             await message.edit_text(_lang["error_rtmp"])
 
 
@@ -210,14 +216,9 @@ class TgCall(PyTgCalls):
             history.append(last.id)
             del history[:-50]
 
-        # keep the finished song's message, only remove its buttons
-        if last and last.message_id:
-            try:
-                await app.edit_message_reply_markup(
-                    chat_id=chat_id, message_id=last.message_id, reply_markup=None
-                )
-            except Exception:
-                pass
+        # remove the finished song's message
+        await self.delete_message(chat_id, last)
+        if last:
             last.message_id = 0
         media = queue.get_next(chat_id)
         try:
@@ -263,6 +264,7 @@ class TgCall(PyTgCalls):
             ) or await yt.download(media.id, video=media.video)
             if not media.file_path:
                 await self.play_next(chat_id)
+                utils.delete_later(msg)
                 return await msg.edit_text(
                     _lang["error_no_file"].format(config.SUPPORT_CHAT)
                 )
