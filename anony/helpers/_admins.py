@@ -4,6 +4,7 @@
 
 
 from functools import wraps
+from html import escape
 
 from pyrogram import StopPropagation, enums, types
 
@@ -49,6 +50,13 @@ def can_manage_vc(func):
             if isinstance(update, types.Message)
             else update.message.chat.id
         )
+        # only a channel's admins can post in it
+        if (
+            isinstance(update, types.Message)
+            and update.chat.type == enums.ChatType.CHANNEL
+        ):
+            return await func(_, update, *args, **kwargs)
+
         user_id = update.from_user.id
 
         if user_id in app.sudoers:
@@ -94,3 +102,8 @@ async def reload_admins(chat_id: int) -> list[int]:
         return [admin.user.id for admin in admins]
     except Exception:
         return []
+
+
+def mention_of(m: types.Message) -> str:
+    """Who to credit for a command: the user, or the channel it was posted in."""
+    return m.from_user.mention if m.from_user else escape(m.chat.title)
