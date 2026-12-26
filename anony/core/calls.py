@@ -72,6 +72,12 @@ class TgCall(PyTgCalls):
         self, client, chat_id: int, media: Media | Track, seek_time: int
     ) -> None:
         def build() -> types.MediaStream:
+            params = []
+            if media.file_path.startswith(yt.stream_prefix):
+                # give up on a silent link after 10s (microseconds)
+                params.append("-rw_timeout 10000000")
+            if seek_time > 1:
+                params.append(f"-ss {seek_time}")
             return types.MediaStream(
                 media_path=media.file_path,
                 audio_parameters=types.AudioQuality.HIGH,
@@ -82,7 +88,7 @@ class TgCall(PyTgCalls):
                     if media.video
                     else types.MediaStream.Flags.IGNORE
                 ),
-                ffmpeg_parameters=f"-ss {seek_time}" if seek_time > 1 else None,
+                ffmpeg_parameters=" ".join(params) or None,
             )
 
         call_config = types.GroupCallConfig(auto_start=False)
