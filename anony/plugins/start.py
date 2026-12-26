@@ -55,12 +55,7 @@ async def start(_, message: types.Message):
 
     private = message.chat.type == enums.ChatType.PRIVATE
     if private and not await _forcejoin.has_joined(message.from_user.id):
-        await reply_media(
-            message,
-            config.START_IMG,
-            caption=_forcejoin.TEXT,
-            reply_markup=_forcejoin.markup(message.lang),
-        )
+        await _forcejoin.prompt(message)
     elif len(message.command) > 1 and message.command[1] == "help":
         return await _help(_, message)
     else:
