@@ -18,19 +18,20 @@ TEXT = (
 NOT_JOINED = "Pehle group aur channel dono join karein, phir Verify dabayein."
 
 
-async def _joined(link: str, user_id: int) -> bool:
-    # private invite links cannot be looked up, so they are not enforced
+def _username(link: str) -> str | None:
+    # private invite links cannot be looked up
     match = re.search(r"(?:t\.me/|^@)([A-Za-z]\w{3,})/?$", link.strip())
-    if not match:
-        logger.warning("Force join skipped: support link is not a public username.")
-        return True
+    return match[1] if match else None
+
+
+async def _joined(chat: int | str, user_id: int) -> bool:
     try:
-        member = await app.get_chat_member(match[1], user_id)
+        member = await app.get_chat_member(chat, user_id)
     except errors.UserNotParticipant:
         return False
     except Exception as ex:
         # never lock everyone out because the bot cannot check
-        logger.warning(f"Force join check failed for @{match[1]}: {type(ex).__name__}")
+        logger.warning(f"Force join check failed for {chat}: {type(ex).__name__}")
         return True
     if member.status == enums.ChatMemberStatus.RESTRICTED:
         return bool(member.is_member)
@@ -43,9 +44,12 @@ async def _joined(link: str, user_id: int) -> bool:
 async def has_joined(user_id: int) -> bool:
     if user_id in app.sudoers:
         return True
-    return await _joined(config.SUPPORT_CHAT, user_id) and await _joined(
-        config.SUPPORT_CHANNEL, user_id
-    )
+    links = (config.SUPPORT_CHAT, config.SUPPORT_CHANNEL)
+    chats = [_username(link) for link in links] + [config.FORCE_JOIN_CHAT]
+    for chat in chats:
+        if chat and not await _joined(chat, user_id):
+            return False
+    return True
 
 
 def markup(_lang: dict, icons: bool = True) -> types.InlineKeyboardMarkup:

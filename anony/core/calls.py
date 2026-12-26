@@ -4,11 +4,10 @@
 
 
 import asyncio
-from json import JSONDecodeError
 
 from ntgcalls import (ConnectionNotFound, TelegramServerError,
                       RTMPStreamingUnsupported, ConnectionError,
-                      TransportParseException, FFmpegError)
+                      TransportParseException)
 from pyrogram.errors import (ChatSendMediaForbidden, ChatSendPhotosForbidden,
                              MessageIdInvalid)
 from pyrogram.types import InputMediaPhoto, Message
@@ -71,40 +70,23 @@ class TgCall(PyTgCalls):
     async def _start_stream(
         self, client, chat_id: int, media: Media | Track, seek_time: int
     ) -> None:
-        def build() -> types.MediaStream:
-            return types.MediaStream(
-                media_path=media.file_path,
-                audio_parameters=types.AudioQuality.HIGH,
-                video_parameters=types.VideoQuality.HD_720p,
-                audio_flags=types.MediaStream.Flags.REQUIRED,
-                video_flags=(
-                    types.MediaStream.Flags.AUTO_DETECT
-                    if media.video
-                    else types.MediaStream.Flags.IGNORE
-                ),
-                ffmpeg_parameters=f"-ss {seek_time}" if seek_time > 1 else None,
-            )
-
-        call_config = types.GroupCallConfig(auto_start=False)
-        try:
-            await client.play(chat_id=chat_id, stream=build(), config=call_config)
-        except (
-            exceptions.NoAudioSourceFound,
-            FFmpegError,
-            FileNotFoundError,
-            JSONDecodeError,
-            TimeoutError,
-        ) as ex:
-            # An instant-play link failed: download the song and try once more
-            if not isinstance(media, Track) or not media.file_path.startswith(
-                yt.stream_prefix
-            ):
-                raise
-            logger.warning("Instant play failed: %s", type(ex).__name__)
-            media.file_path = await yt.download(media.id, video=media.video)
-            if not media.file_path:
-                raise FileNotFoundError
-            await client.play(chat_id=chat_id, stream=build(), config=call_config)
+        stream = types.MediaStream(
+            media_path=media.file_path,
+            audio_parameters=types.AudioQuality.HIGH,
+            video_parameters=types.VideoQuality.HD_720p,
+            audio_flags=types.MediaStream.Flags.REQUIRED,
+            video_flags=(
+                types.MediaStream.Flags.AUTO_DETECT
+                if media.video
+                else types.MediaStream.Flags.IGNORE
+            ),
+            ffmpeg_parameters=f"-ss {seek_time}" if seek_time > 1 else None,
+        )
+        await client.play(
+            chat_id=chat_id,
+            stream=stream,
+            config=types.GroupCallConfig(auto_start=False),
+        )
 
     async def play_media(
         self,
@@ -259,9 +241,7 @@ class TgCall(PyTgCalls):
         _lang = await lang.get_lang(chat_id)
         msg = await app.send_message(chat_id=chat_id, text=_lang["play_next"])
         if not media.file_path:
-            media.file_path = yt.stream_url(
-                media.id, media.video
-            ) or await yt.download(media.id, video=media.video)
+            media.file_path = await yt.download(media.id, video=media.video)
             if not media.file_path:
                 await self.play_next(chat_id)
                 utils.delete_later(msg)
