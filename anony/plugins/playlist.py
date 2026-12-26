@@ -143,11 +143,9 @@ async def _play_saved(
     fname = f"downloads/{first.id}.{ext}"
     if Path(fname).exists():
         first.file_path = fname
-    elif not (stream := yt.stream_url(first.id, video)):
+    else:
         await sent.edit_text(m.lang["play_downloading"])
         first.file_path = await yt.download(first.id, video=video)
-    else:
-        first.file_path = stream
 
     notice = await app.send_message(
         m.chat.id, m.lang["pl_queued"].format(len(tracks))
