@@ -46,6 +46,13 @@ def premium(emoji: str) -> str:
     return f'<emoji id="{doc_id}">{alt}</emoji>'
 
 
+def icon(emoji: str) -> str | None:
+    """Custom emoji id to show on a button, or None without a pack."""
+    if not _pack:
+        return None
+    return premium(emoji).split('"')[1]
+
+
 def plain(text: str) -> str:
     """Drop premium emoji tags for pop-up alerts, which are plain text."""
     return re.sub(r"</?emoji[^>]*>", "", text)

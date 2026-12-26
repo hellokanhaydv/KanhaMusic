@@ -7,8 +7,8 @@ from html import escape
 from pyrogram import enums, filters, types
 
 from anony import app, config, db, lang
-from anony.helpers import buttons, utils
-from anony.helpers._media import reply_media
+from anony.helpers import _forcejoin, buttons, utils
+from anony.helpers._media import reply_media, send_media
 from anony.plugins.autobroadcast import send_promo
 
 
@@ -24,33 +24,53 @@ async def _help(_, m: types.Message):
     )
 
 
+def _start_pm(_lang: dict, user: types.User) -> str:
+    return _lang["start_pm"].format(
+        user.mention, f"<a href=https://t.me/{app.username}>{escape(app.name)}</a>"
+    )
+
+
+@app.on_callback_query(filters.regex("^forcejoin$") & ~app.bl_users)
+@lang.language()
+async def _verify(_, query: types.CallbackQuery):
+    if not await _forcejoin.has_joined(query.from_user.id):
+        return await query.answer(_forcejoin.NOT_JOINED, show_alert=True)
+
+    await query.answer()
+    await query.message.delete()
+    await send_media(
+        app,
+        query.message.chat.id,
+        config.START_IMG,
+        caption=_start_pm(query.lang, query.from_user),
+        reply_markup=buttons.start_key(query.lang, True),
+    )
+
+
 @app.on_message(filters.command(["start"]))
 @lang.language()
 async def start(_, message: types.Message):
     if message.from_user.id in app.bl_users and message.from_user.id not in db.notified:
         return await message.reply_text(message.lang["bl_user_notify"])
 
-    if len(message.command) > 1 and message.command[1] == "help":
-        return await _help(_, message)
-
     private = message.chat.type == enums.ChatType.PRIVATE
-    _text = (
-        message.lang["start_pm"].format(
-            message.from_user.mention,
-            f"<a href=https://t.me/{app.username}>{escape(app.name)}</a>",
+    if private and not await _forcejoin.has_joined(message.from_user.id):
+        await _forcejoin.prompt(message)
+    elif len(message.command) > 1 and message.command[1] == "help":
+        return await _help(_, message)
+    else:
+        _text = (
+            _start_pm(message.lang, message.from_user)
+            if private
+            else message.lang["start_gp"].format(app.name)
         )
-        if private
-        else message.lang["start_gp"].format(app.name)
-    )
-
-    key = buttons.start_key(message.lang, private)
-    await reply_media(
-        message,
-        config.START_IMG,
-        caption=_text,
-        reply_markup=key,
-        quote=not private,
-    )
+        await reply_media(
+            message,
+            config.START_IMG,
+            caption=_text,
+            reply_markup=buttons.start_key(message.lang, private),
+            quote=not private,
+        )
 
     if private:
         if await db.is_user(message.from_user.id):
