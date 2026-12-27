@@ -122,14 +122,16 @@ async def _controls(_, query: types.CallbackQuery):
             mtext = re.sub(
                 r"\n\n<blockquote>(?:(?!</blockquote>|@KanhaYdv).)*</blockquote>",
                 "",
-                query.message.caption.html or query.message.text.html,
+                (query.message.caption or query.message.text).html,
                 flags=re.DOTALL,
             )
             keyboard = buttons.controls(
                 chat_id, status=status if action != "resume" else None
             )
         await query.edit_message_text(
-            f"{mtext}\n\n<blockquote>{reply}</blockquote>", reply_markup=keyboard
+            f"{mtext}\n\n<blockquote>{reply}</blockquote>",
+            reply_markup=keyboard,
+            link_preview_options=types.LinkPreviewOptions(is_disabled=True),
         )
     except Exception:
         pass

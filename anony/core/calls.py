@@ -10,7 +10,7 @@ from ntgcalls import (ConnectionNotFound, TelegramServerError,
                       TransportParseException)
 from pyrogram.errors import (ChatSendMediaForbidden, ChatSendPhotosForbidden,
                              MessageIdInvalid)
-from pyrogram.types import InputMediaPhoto, Message
+from pyrogram.types import InputMediaPhoto, LinkPreviewOptions, Message
 from pytgcalls import PyTgCalls, exceptions, types
 from pytgcalls.pytgcalls_session import PyTgCallsSession
 
@@ -24,6 +24,7 @@ class TgCall(PyTgCalls):
     def __init__(self):
         self.clients = []
         self.history = {}
+        self.tasks = set()
 
     async def delete_message(self, chat_id: int, media: Media | Track | None) -> None:
         """Delete the chat message belonging to a finished or skipped track."""
@@ -67,6 +68,52 @@ class TgCall(PyTgCalls):
         except Exception:
             pass
 
+
+    def _later(self, coro) -> None:
+        task = asyncio.create_task(coro)
+        self.tasks.add(task)  # keeps the task alive until it finishes
+        task.add_done_callback(self.tasks.discard)
+
+    async def _drop_thumbnail(
+        self, chat_id: int, media: Media | Track, text: str, delay: int = 10
+    ) -> None:
+        """After a few seconds keep only the song details and show the time bar.
+
+        Telegram cannot take the photo off a message, so a text message
+        replaces it.
+        """
+        old_id = media.message_id
+
+        def playing() -> bool:
+            return queue.get_current(chat_id) is media and media.message_id == old_id
+
+        await asyncio.sleep(delay)
+        if not old_id or not playing():
+            return
+
+        media.compact = True
+        keyboard = buttons.controls(chat_id)
+        try:
+            if not config.THUMB_GEN:
+                return await app.edit_message_reply_markup(
+                    chat_id=chat_id, message_id=old_id, reply_markup=keyboard
+                )
+            sent = await app.send_message(
+                chat_id=chat_id,
+                text=text,
+                reply_markup=keyboard,
+                # or the song link would bring a picture back as a preview
+                link_preview_options=LinkPreviewOptions(is_disabled=True),
+                disable_notification=True,
+            )
+            if not playing():  # skipped or stopped while sending
+                return await sent.delete()
+            media.message_id = sent.id
+            await app.delete_messages(
+                chat_id=chat_id, message_ids=old_id, revoke=True
+            )
+        except Exception as ex:
+            logger.warning("Thumbnail not removed in %s: %s", chat_id, type(ex).__name__)
 
     async def _start_stream(
         self, client, chat_id: int, media: Media | Track, seek_time: int
@@ -119,6 +166,7 @@ class TgCall(PyTgCalls):
             )
             if not seek_time:
                 media.time = 1
+                media.compact = False
                 await db.add_call(chat_id)
                 text = _lang["play_media"].format(
                     media.url,
@@ -126,14 +174,15 @@ class TgCall(PyTgCalls):
                     media.duration,
                     media.user,
                 )
-                # heading, the details and the credit, evenly spaced in one box
+                # heading and details in one box, the credit in its own
                 head, *details = [line for line in text.split("\n") if line]
                 details = [
                     f"{emoji.premium(icon)} {line}"
                     for icon, line in zip(("🎵", "⏳", "👤"), details)
                 ]
-                credit = f"{emoji.premium('⚡')} <b>P᧐ᥕᥱrᥱɗ δy @KanhaYdv</b>"
-                text = "\n\n".join((head, "\n".join(details), credit))
+                credit = f"{emoji.premium('⚡')} P᧐ᥕᥱrᥱɗ δy @KanhaYdv"
+                text = "\n\n".join((head, "\n".join(details)))
+                text += f"\n<blockquote>{credit}</blockquote>"
                 keyboard = buttons.controls(chat_id)
                 try:
                     if _thumb:
@@ -161,6 +210,7 @@ class TgCall(PyTgCalls):
                             reply_markup=keyboard,
                         )
                     media.message_id = sent.id
+                self._later(self._drop_thumbnail(chat_id, media, text))
         except FileNotFoundError:
             utils.delete_later(message)
             await message.edit_text(_lang["error_no_file"].format(config.SUPPORT_CHAT))

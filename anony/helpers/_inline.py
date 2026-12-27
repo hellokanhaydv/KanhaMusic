@@ -27,15 +27,31 @@ class Inline:
             text = f"{icon} {text}"
         return self.ikb(text=text, icon_custom_emoji_id=icon_id, **kwargs)
 
+    def progress(self, media, length: int = 12) -> str:
+        def fmt(sec: int) -> str:
+            m, sec = divmod(int(sec), 60)
+            h, m = divmod(m, 60)
+            return f"{h}:{m:02}:{sec:02}" if h else f"{m:02}:{sec:02}"
+
+        total = media.duration_sec
+        played = min(media.time, total)
+        pos = min(int(played / total * length), length - 1)
+        bar = "—" * pos + "⚪" + "—" * (length - pos - 1)
+        return f"{fmt(played)} {bar} {fmt(total)}"
+
     def controls(
         self,
         chat_id: int,
         status: str = None,
         remove: bool = False,
     ) -> types.InlineKeyboardMarkup:
-        from anony import db
+        from anony import db, queue
 
         keyboard = []
+        if not status and not remove:
+            media = queue.get_current(chat_id)
+            if media and media.compact and media.duration_sec:
+                status = self.progress(media)
         if status:
             keyboard.append(
                 [self.ikb(text=status, callback_data=f"controls status {chat_id}")]
@@ -48,18 +64,11 @@ class Inline:
                 if enabled
                 else "ᴛᥲρ ᴛ᧐ ᧐ᥒ ᥲᥙᴛ᧐ρᥣᥲy: ❌"
             )
-            paused = db.active_calls.get(chat_id) == 0
-            action = "resume" if paused else "pause"
             keyboard.append(
                 [self.icon_button(auto, "🔁", callback_data=f"autoplay {chat_id}")]
             )
             keyboard.append(
                 [
-                    self.icon_button(
-                        "Pᥣᥲy" if paused else "Pᥲᥙsᥱ",
-                        "▶️" if paused else "⏸",
-                        callback_data=f"controls {action} {chat_id}",
-                    ),
                     self.icon_button("Sᥙρρ᧐rᴛ", "👥", url=config.SUPPORT_CHAT),
                     self.icon_button(
                         "Sκiρ", "⏭", callback_data=f"controls skip {chat_id}"
