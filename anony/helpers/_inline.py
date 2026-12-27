@@ -18,18 +18,6 @@ class Inline:
     def cancel_dl(self, text) -> types.InlineKeyboardMarkup:
         return self.ikm([[self.ikb(text=text, callback_data=f"cancel_dl")]])
 
-    def progress(self, media, length: int = 12) -> str:
-        def fmt(sec: int) -> str:
-            m, sec = divmod(int(sec), 60)
-            h, m = divmod(m, 60)
-            return f"{h}:{m:02}:{sec:02}" if h else f"{m:02}:{sec:02}"
-
-        total = media.duration_sec
-        played = min(media.time, total)
-        pos = min(int(played / total * length), length - 1)
-        bar = "—" * pos + "⚪" + "—" * (length - pos - 1)
-        return f"{fmt(played)} {bar} {fmt(total)}"
-
     def icon_button(
         self, text: str, icon: str, **kwargs
     ) -> types.InlineKeyboardButton:
@@ -43,19 +31,14 @@ class Inline:
         self,
         chat_id: int,
         status: str = None,
-        timer: str = None,
         remove: bool = False,
     ) -> types.InlineKeyboardMarkup:
-        from anony import db, queue
+        from anony import db
 
         keyboard = []
-        if not status and not timer and not remove:
-            media = queue.get_current(chat_id)
-            if media and media.duration_sec:
-                timer = self.progress(media)
-        if status or timer:
+        if status:
             keyboard.append(
-                [self.ikb(text=status or timer, callback_data=f"controls status {chat_id}")]
+                [self.ikb(text=status, callback_data=f"controls status {chat_id}")]
             )
 
         if not remove:

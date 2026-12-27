@@ -56,7 +56,8 @@ async def track_time():
         raise
 
 
-async def update_timer(sleep=12):
+async def prefetch_next(sleep=12):
+    """Download the next song shortly before the current one ends."""
     while True:
         await asyncio.sleep(sleep)
         for chat_id in list(db.active_calls):
@@ -64,28 +65,12 @@ async def update_timer(sleep=12):
                 continue
             try:
                 media = queue.get_current(chat_id)
-                if not media:
+                if not media or not media.duration_sec or not media.time:
                     continue
-                duration, message_id = media.duration_sec, media.message_id
-                if not duration or not message_id or not media.time:
-                    continue
-                remaining = max(duration - media.time, 0)
-
-                if remaining <= 30:
+                if media.duration_sec - media.time <= 30:
                     next = queue.get_next(chat_id, check=True)
                     if next and not next.file_path:
                         next.file_path = await yt.download(next.id, video=next.video)
-
-                remove = remaining < 10
-                timer = buttons.progress(media)
-
-                await app.edit_message_reply_markup(
-                    chat_id=chat_id,
-                    message_id=message_id,
-                    reply_markup=buttons.controls(
-                        chat_id=chat_id, timer=timer, remove=remove
-                    ),
-                )
             except asyncio.CancelledError:
                 raise
             except Exception:
@@ -122,4 +107,4 @@ if config.AUTO_END:
 if config.AUTO_LEAVE:
     tasks.append(asyncio.create_task(auto_leave()))
 tasks.append(asyncio.create_task(track_time()))
-tasks.append(asyncio.create_task(update_timer()))
+tasks.append(asyncio.create_task(prefetch_next()))
