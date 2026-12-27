@@ -36,18 +36,12 @@ def _start_pm(_lang: dict, user: types.User) -> str:
 async def _verify(_, query: types.CallbackQuery):
     # Edit the message in place: after a join request the bot may no longer
     # be allowed to send new ones to someone who never started it.
-    if not await _forcejoin.has_joined(query.from_user.id):
-        await query.answer(_forcejoin.NOT_JOINED, show_alert=True)
-        if query.data == "joinverify":
-            await query.edit_message_media(
-                media=types.InputMediaVideo(
-                    media=_forcejoin.VIDEO,
-                    caption=_forcejoin.TEXT,
-                    has_spoiler=True,
-                ),
-                reply_markup=_forcejoin.markup(query.lang),
-            )
-        return
+    # The join request button opens the start message without the force join,
+    # which applies again on their next /start.
+    if query.data == "forcejoin" and not await _forcejoin.has_joined(
+        query.from_user.id
+    ):
+        return await query.answer(_forcejoin.NOT_JOINED, show_alert=True)
 
     await query.answer()
     await query.edit_message_media(
