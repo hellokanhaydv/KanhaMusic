@@ -126,14 +126,15 @@ class TgCall(PyTgCalls):
                     media.duration,
                     media.user,
                 )
-                # heading, the details and the credit, evenly spaced in one box
+                # heading and details in one box, the credit in its own
                 head, *details = [line for line in text.split("\n") if line]
                 details = [
                     f"{emoji.premium(icon)} {line}"
                     for icon, line in zip(("🎵", "⏳", "👤"), details)
                 ]
-                credit = f"{emoji.premium('⚡')} <b>P᧐ᥕᥱrᥱɗ δy @KanhaYdv</b>"
-                text = "\n\n".join((head, "\n".join(details), credit))
+                credit = f"{emoji.premium('⚡')} P᧐ᥕᥱrᥱɗ δy @KanhaYdv"
+                text = "\n\n".join((head, "\n".join(details)))
+                text += f"\n<blockquote>{credit}</blockquote>"
                 keyboard = buttons.controls(chat_id)
                 try:
                     if _thumb:
