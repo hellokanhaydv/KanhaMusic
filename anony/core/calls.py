@@ -16,6 +16,7 @@ from pytgcalls.pytgcalls_session import PyTgCallsSession
 
 from anony import (app, config, db, lang, logger,
                    queue, thumb, userbot, yt)
+from anony.core import emoji
 from anony.helpers import Media, Track, buttons, utils
 
 
@@ -124,6 +125,10 @@ class TgCall(PyTgCalls):
                     media.title,
                     media.duration,
                     media.user,
+                )
+                text += (
+                    f"\n\n<blockquote>{emoji.premium('⚡')} "
+                    "P᧐ᥕᥱrᥱɗ δy @KanhaYdv</blockquote>"
                 )
                 keyboard = buttons.controls(chat_id)
                 try:
