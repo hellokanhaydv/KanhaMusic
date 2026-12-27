@@ -136,5 +136,5 @@
     "h_playlists": "<u><b>Playlists:</b></u>\n\n/addplaylist [name/link] - गाना या YouTube प्लेलिस्ट सेव करें\n/playlist - अपनी प्लेलिस्ट देखें\n/playplaylist - प्लेलिस्ट चलाएं\n/vplayplaylist - वीडियो में चलाएं\n/delplaylist [number/all] - गाने हटाएं",
     "h_admins": "<u><b>Admins:</b></u>\n\n/auth - अधिकृत यूज़र जोड़ें\n/unauth - अधिकृत यूज़र हटाएं\n/authlist - अधिकृत सूची\n/reload - एडमिन कैश रीलोड\n/settings - चैट सेटिंग्स",
     "h_general": "<u><b>General:</b></u>\n\n/start - बॉट शुरू करें\n/help - सहायता मेनू\n/ping - पिंग\n/stats - आँकड़े\n/lang - भाषा बदलें\n/sudolist - सूडो सूची",
-    "h_sudoers": "<u><b>Sudoers:</b></u>\n\n/ac , /activevc - सक्रिय कॉल\n/broadcast [reply] - संदेश प्रसारित करें\n/blacklist [id] - ब्लॉक करें\n/unblacklist [id] - अनब्लॉक करें\n/logs - लॉग फ़ाइल\n/logger [on/off] - प्ले लॉगर\n/restart - रीस्टार्ट\n/addsudo , /rmsudo (owner) - सूडो यूज़र जोड़ें/हटाएं"
+    "h_sudoers": "<u><b>Sudoers:</b></u>\n\n/ac , /activevc - सक्रिय कॉल\n/broadcast [reply] - संदेश प्रसारित करें\n/blacklist [id] - ब्लॉक करें\n/unblacklist [id] - अनब्लॉक करें\n/logs - लॉग फ़ाइल\n/logger [on/off] - प्ले लॉगर\n/restart - रीस्टार्ट\n/addsudo , /rmsudo (owner) - सूडो यूज़र जोड़ें/हटाएं\n/gclink - Group links (owner)"
 }

@@ -4,7 +4,7 @@
 
 from html import escape
 
-from pyrogram import enums, types
+from pyrogram import types
 
 from anony import app, config, db, lang, logger
 from anony.core.emoji import decorate
@@ -29,30 +29,10 @@ async def join_request_welcome(_, request: types.ChatJoinRequest):
             f"❏ ɦigɦ qᥙᥲᥣiᴛy ⲙᥙsiᥴ 🎶\n"
             f"❏ fᥲsᴛ & sⲙ᧐᧐ᴛɦ ρᥣᥲyδᥲᥴκ ♡\n"
             f"❏ sᴛᥲδᥣᥱ ⲙᥙsiᥴ ᥱ᥊ρᥱriᥱᥒᥴᥱ ✨\n\n"
-            f"˹ᥙsᥱ /start ᴛ᧐ δᥱgiᥒ˼"
+            f"˹ᴛᥲρ Vᥱrify ᴛ᧐ δᥱgiᥒ˼"
         )
         keyboard = buttons.ikm(
-            [
-                [
-                    buttons.ikb(
-                        text=_lang["help"],
-                        callback_data="help",
-                        style=enums.ButtonStyle.PRIMARY,
-                    )
-                ],
-                [
-                    buttons.ikb(
-                        text=_lang["update"],
-                        url=config.SUPPORT_CHANNEL,
-                        style=enums.ButtonStyle.SUCCESS,
-                    ),
-                    buttons.ikb(
-                        text=_lang["support"],
-                        url=config.SUPPORT_CHAT,
-                        style=enums.ButtonStyle.SUCCESS,
-                    ),
-                ],
-            ]
+            [[buttons.icon_button("Vᥱrify", "✅", callback_data="joinverify")]]
         )
         await send_media(
             app,

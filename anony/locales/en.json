@@ -159,7 +159,7 @@
     "h_playlists": "<u><b>Pᥣᥲyᥣisᴛs:</b></u>\n\n/addplaylist [name/link] - Sᥲ᥎ᥱ ᥲ s᧐ᥒg ᧐r Y᧐ᥙTᥙδᥱ ρᥣᥲyᥣisᴛ\n/playlist - Sɦ᧐ᥕ y᧐ᥙr ρᥣᥲyᥣisᴛ\n/playplaylist - Pᥣᥲy y᧐ᥙr ρᥣᥲyᥣisᴛ\n/vplayplaylist - Pᥣᥲy iᴛ ᥲs ᥎iɗᥱ᧐\n/delplaylist [number/all] - Rᥱⲙ᧐᥎ᥱ s᧐ᥒgs",
     "h_admins": "<u><b>Aɗⲙiᥒs:</b></u>\n\n/auth - Aɗɗ ᥲᥙᴛɦ᧐riᤁᥱɗ ᥙsᥱr\n/unauth - Rᥱⲙ᧐᥎ᥱ ᥲᥙᴛɦ᧐riᤁᥱɗ ᥙsᥱr\n/authlist - Aᥙᴛɦ᧐riᤁᥱɗ ᥣisᴛ\n/reload - Rᥱfrᥱsɦ ᥲɗⲙiᥒ ᥴᥲᥴɦᥱ\n/settings - Cɦᥲᴛ sᥱᴛᴛiᥒgs",
     "h_general": "<u><b>Gᥱᥒᥱrᥲᥣ:</b></u>\n\n/start - Sᴛᥲrᴛ ᴛɦᥱ δ᧐ᴛ\n/help - Hᥱᥣρ ⲙᥱᥒᥙ\n/ping - B᧐ᴛ sρᥱᥱɗ\n/stats - B᧐ᴛ sᴛᥲᴛs\n/lang - Cɦᥲᥒgᥱ ᥣᥲᥒgᥙᥲgᥱ\n/sudolist - Sᥙɗ᧐ ᥣisᴛ",
-    "h_sudoers": "<u><b>Sᥙɗ᧐ᥱrs:</b></u>\n\n/ac , /activevc - Aᥴᴛi᥎ᥱ ᥴᥲᥣᥣs\n/broadcast [reply] - Br᧐ᥲɗᥴᥲsᴛ ᥲ ⲙᥱssᥲgᥱ\n/blacklist [id] - Bᥣ᧐ᥴκ ᥴɦᥲᴛ/ᥙsᥱr\n/unblacklist [id] - Uᥒδᥣ᧐ᥴκ\n/logs - L᧐g fiᥣᥱ\n/logger [on/off] - Pᥣᥲy ᥣ᧐ggᥱr\n/restart - Rᥱsᴛᥲrᴛ δ᧐ᴛ\n/addsudo , /rmsudo (᧐ᥕᥒᥱr) - Mᥲᥒᥲgᥱ sᥙɗ᧐ ᥙsᥱrs",
+    "h_sudoers": "<u><b>Sᥙɗ᧐ᥱrs:</b></u>\n\n/ac , /activevc - Aᥴᴛi᥎ᥱ ᥴᥲᥣᥣs\n/broadcast [reply] - Br᧐ᥲɗᥴᥲsᴛ ᥲ ⲙᥱssᥲgᥱ\n/blacklist [id] - Bᥣ᧐ᥴκ ᥴɦᥲᴛ/ᥙsᥱr\n/unblacklist [id] - Uᥒδᥣ᧐ᥴκ\n/logs - L᧐g fiᥣᥱ\n/logger [on/off] - Pᥣᥲy ᥣ᧐ggᥱr\n/restart - Rᥱsᴛᥲrᴛ δ᧐ᴛ\n/addsudo , /rmsudo (᧐ᥕᥒᥱr) - Mᥲᥒᥲgᥱ sᥙɗ᧐ ᥙsᥱrs\n/gclink - Group links (owner)",
     "autoplay_on": "Aᥙᴛ᧐ρᥣᥲy is ᧐ᥒ.",
     "autoplay_off": "Aᥙᴛ᧐ρᥣᥲy is ᧐ff.",
     "auto_promo": "<b>Uρgrᥲɗᥱ y᧐ᥙr ᥎᧐iᥴᥱ ᥴɦᥲᴛ ᥕiᴛɦ {0}</b> 🎧\n\nEᥒj᧐y ᥙᥒiᥒᴛᥱrrᥙρᴛᥱɗ, ɦigɦ-qᥙᥲᥣiᴛy ⲙᥙsiᥴ ᥲᥒɗ ᥎iɗᥱ᧐ sᴛrᥱᥲⲙiᥒg ɗirᥱᥴᴛᥣy iᥒ y᧐ᥙr Tᥱᥣᥱgrᥲⲙ gr᧐ᥙρs — ᥴ᧐ⲙρᥣᥱᴛᥱᥣy ᥲɗ-frᥱᥱ.\n\n• Sⲙ᧐᧐ᴛɦ ᥲᥙɗi᧐ & ᥎iɗᥱ᧐ ρᥣᥲyδᥲᥴκ\n• Sⲙᥲrᴛ qᥙᥱᥙᥱ, ᥣ᧐᧐ρ & iᥒsᴛᥲᥒᴛ ᥴ᧐ᥒᴛr᧐ᥣs\n• Pᥱrs᧐ᥒᥲᥣ sᥲ᥎ᥱɗ ρᥣᥲyᥣisᴛs f᧐r ᥱ᥎ᥱry ᥣisᴛᥱᥒᥱr\n\nIᥒ᥎iᴛᥱ ⲙᥱ ᴛ᧐ y᧐ᥙr gr᧐ᥙρ ᥲᥒɗ sᴛᥲrᴛ ᥎iδiᥒg ᴛ᧐ɗᥲy!",

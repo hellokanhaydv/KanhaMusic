@@ -6,6 +6,7 @@
 from pyrogram import types
 
 from anony import app, config, lang
+from anony.core import emoji
 from anony.core.lang import lang_codes
 
 
@@ -29,6 +30,15 @@ class Inline:
         bar = "—" * pos + "⚪" + "—" * (length - pos - 1)
         return f"{fmt(played)} {bar} {fmt(total)}"
 
+    def icon_button(
+        self, text: str, icon: str, **kwargs
+    ) -> types.InlineKeyboardButton:
+        """Button with a premium emoji icon, or a plain emoji without the pack."""
+        icon_id = emoji.icon(icon)
+        if not icon_id:
+            text = f"{icon} {text}"
+        return self.ikb(text=text, icon_custom_emoji_id=icon_id, **kwargs)
+
     def controls(
         self,
         chat_id: int,
@@ -49,19 +59,28 @@ class Inline:
             )
 
         if not remove:
+            enabled = chat_id in db.autoplay
             auto = (
-                "🔁 ᴛᥲρ ᴛ᧐ ᧐ff ᥲᥙᴛ᧐ρᥣᥲy: ✅"
-                if chat_id in db.autoplay
-                else "🔁 ᴛᥲρ ᴛ᧐ ᧐ᥒ ᥲᥙᴛ᧐ρᥣᥲy: ❌"
+                "ᴛᥲρ ᴛ᧐ ᧐ff ᥲᥙᴛ᧐ρᥣᥲy: ✅"
+                if enabled
+                else "ᴛᥲρ ᴛ᧐ ᧐ᥒ ᥲᥙᴛ᧐ρᥣᥲy: ❌"
             )
             paused = db.active_calls.get(chat_id) == 0
-            action, icon = ("resume", "▷") if paused else ("pause", "▐▐")
-            keyboard.append([self.ikb(text=auto, callback_data=f"autoplay {chat_id}")])
+            action = "resume" if paused else "pause"
+            keyboard.append(
+                [self.icon_button(auto, "🔁", callback_data=f"autoplay {chat_id}")]
+            )
             keyboard.append(
                 [
-                    self.ikb(text=icon, callback_data=f"controls {action} {chat_id}"),
-                    self.ikb(text="＋ ᥲɗɗ iᴛ", callback_data=f"addpl {chat_id}"),
-                    self.ikb(text="|▸▸", callback_data=f"controls skip {chat_id}"),
+                    self.icon_button(
+                        "Pᥣᥲy" if paused else "Pᥲᥙsᥱ",
+                        "▶️" if paused else "⏸",
+                        callback_data=f"controls {action} {chat_id}",
+                    ),
+                    self.icon_button("Sᥙρρ᧐rᴛ", "👥", url=config.SUPPORT_CHAT),
+                    self.icon_button(
+                        "Sκiρ", "⏭", callback_data=f"controls skip {chat_id}"
+                    ),
                 ]
             )
         return self.ikm(keyboard)

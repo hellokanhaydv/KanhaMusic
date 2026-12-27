@@ -120,7 +120,7 @@ async def _controls(_, query: types.CallbackQuery):
             await query.message.delete()
         else:
             mtext = re.sub(
-                r"\n\n<blockquote>.*?</blockquote>",
+                r"\n\n<blockquote>(?:(?!</blockquote>|@KanhaYdv).)*</blockquote>",
                 "",
                 query.message.caption.html or query.message.text.html,
                 flags=re.DOTALL,

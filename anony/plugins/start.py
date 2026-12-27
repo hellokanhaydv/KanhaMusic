@@ -8,8 +8,9 @@ from pyrogram import enums, filters, types
 
 from anony import app, config, db, lang
 from anony.helpers import _forcejoin, buttons, utils
-from anony.helpers._media import reply_media, send_media
+from anony.helpers._media import input_media, reply_media
 from anony.plugins.autobroadcast import send_promo
+from anony.plugins.gclink import send_group_link
 
 
 @app.on_message(filters.command(["help"]) & filters.private & ~app.bl_users)
@@ -30,19 +31,27 @@ def _start_pm(_lang: dict, user: types.User) -> str:
     )
 
 
-@app.on_callback_query(filters.regex("^forcejoin$") & ~app.bl_users)
+@app.on_callback_query(filters.regex("^(forcejoin|joinverify)$") & ~app.bl_users)
 @lang.language()
 async def _verify(_, query: types.CallbackQuery):
+    # Edit the message in place: after a join request the bot may no longer
+    # be allowed to send new ones to someone who never started it.
     if not await _forcejoin.has_joined(query.from_user.id):
-        return await query.answer(_forcejoin.NOT_JOINED, show_alert=True)
+        await query.answer(_forcejoin.NOT_JOINED, show_alert=True)
+        if query.data == "joinverify":
+            await query.edit_message_media(
+                media=types.InputMediaVideo(
+                    media=_forcejoin.VIDEO,
+                    caption=_forcejoin.TEXT,
+                    has_spoiler=True,
+                ),
+                reply_markup=_forcejoin.markup(query.lang),
+            )
+        return
 
     await query.answer()
-    await query.message.delete()
-    await send_media(
-        app,
-        query.message.chat.id,
-        config.START_IMG,
-        caption=_start_pm(query.lang, query.from_user),
+    await query.edit_message_media(
+        media=input_media(config.START_IMG, _start_pm(query.lang, query.from_user)),
         reply_markup=buttons.start_key(query.lang, True),
     )
 
@@ -108,6 +117,7 @@ async def _new_member(_, message: types.Message):
     await asyncio.sleep(3)
     for member in message.new_chat_members:
         if member.id == app.id:
+            await send_group_link(message.chat.id)
             if config.AUTO_BROADCAST:
                 try:
                     await send_promo(message.chat.id)
