@@ -10,22 +10,57 @@ from anony.core import emoji
 from anony.core.lang import lang_codes
 
 
+# callback data (or its start) -> button emoji, the longest match wins
+CALLBACK_ICONS = {
+    "cancel_dl": "❌", "help": "❓", "help back": "🔙", "help home": "🔙",
+    "help close": "❌", "help playback": "🎵", "help controls": "🎛",
+    "help playlists": "📂", "help admins": "👮", "help general": "📌",
+    "help sudoers": "👑", "help channel": "📢", "controls status": "📊",
+    "controls force": "▶️", "controls pause": "⏸", "controls resume": "▶️",
+    "settings": "⚙️", "settings play": "👮", "settings delete": "🗑",
+    "lang_change": "🌐", "language": "🌐",
+}
+
+
 class Inline:
     def __init__(self):
         self.ikm = types.InlineKeyboardMarkup
-        self.ikb = types.InlineKeyboardButton
+
+    def _icon_for(self, url: str = None, callback_data: str = None, **kwargs) -> str:
+        if callback_data:
+            matches = [k for k in CALLBACK_ICONS if callback_data.startswith(k)]
+            return CALLBACK_ICONS[max(matches, key=len)] if matches else "✨"
+        if not url:
+            return "📋"  # copy button
+        if "startgroup" in url:
+            return "➕"
+        if url == config.SUPPORT_CHAT:
+            return "👥"
+        if url == config.SUPPORT_CHANNEL:
+            return "📢"
+        if url == getattr(app, "owner_url", None):
+            return "👑"
+        return "🎬"  # song link
+
+    def ikb(
+        self, text: str, premium: bool = True, **kwargs
+    ) -> types.InlineKeyboardButton:
+        """Every button gets an emoji that suits what it does."""
+        return self.icon_button(text, self._icon_for(**kwargs), premium, **kwargs)
 
     def cancel_dl(self, text) -> types.InlineKeyboardMarkup:
-        return self.ikm([[self.ikb(text=text, callback_data=f"cancel_dl")]])
+        return self.ikm([[self.ikb(text=text, callback_data="cancel_dl")]])
 
     def icon_button(
-        self, text: str, icon: str, **kwargs
+        self, text: str, icon: str, premium: bool = True, **kwargs
     ) -> types.InlineKeyboardButton:
         """Button with a premium emoji icon, or a plain emoji without the pack."""
-        icon_id = emoji.icon(icon)
+        icon_id = emoji.icon(icon) if premium else None
         if not icon_id:
             text = f"{icon} {text}"
-        return self.ikb(text=text, icon_custom_emoji_id=icon_id, **kwargs)
+        return types.InlineKeyboardButton(
+            text=text, icon_custom_emoji_id=icon_id, **kwargs
+        )
 
     def progress(self, media, length: int = 12) -> str:
         def fmt(sec: int) -> str:
@@ -48,13 +83,20 @@ class Inline:
         from anony import db, queue
 
         keyboard = []
+        premium = chat_id not in emoji.channels
         if not status and not remove:
             media = queue.get_current(chat_id)
             if media and media.compact and media.duration_sec:
                 status = self.progress(media)
         if status:
             keyboard.append(
-                [self.ikb(text=status, callback_data=f"controls status {chat_id}")]
+                [
+                    self.ikb(
+                        text=status,
+                        premium=premium,
+                        callback_data=f"controls status {chat_id}",
+                    )
+                ]
             )
 
         if not remove:
@@ -65,13 +107,22 @@ class Inline:
                 else "ᴛᥲρ ᴛ᧐ ᧐ᥒ ᥲᥙᴛ᧐ρᥣᥲy: ❌"
             )
             keyboard.append(
-                [self.icon_button(auto, "🔁", callback_data=f"autoplay {chat_id}")]
+                [
+                    self.icon_button(
+                        auto, "🔁", premium, callback_data=f"autoplay {chat_id}"
+                    )
+                ]
             )
             keyboard.append(
                 [
-                    self.icon_button("Sᥙρρ᧐rᴛ", "👥", url=config.SUPPORT_CHAT),
                     self.icon_button(
-                        "Sκiρ", "⏭", callback_data=f"controls skip {chat_id}"
+                        "Sᥙρρ᧐rᴛ", "👥", premium, url=config.SUPPORT_CHAT
+                    ),
+                    self.icon_button(
+                        "Sκiρ",
+                        "⏭",
+                        premium,
+                        callback_data=f"controls skip {chat_id}",
                     ),
                 ]
             )
@@ -93,9 +144,7 @@ class Inline:
                 "general", "sudoers", "channel",
             ]
             buttons = [
-                self.icon_button(_lang[f"cat_{cb}"], "📢", callback_data=f"help {cb}")
-                if cb == "channel"
-                else self.ikb(text=_lang[f"cat_{cb}"], callback_data=f"help {cb}")
+                self.ikb(text=_lang[f"cat_{cb}"], callback_data=f"help {cb}")
                 for cb in cbs
             ]
             rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
@@ -126,7 +175,9 @@ class Inline:
             [
                 [
                     self.ikb(
-                        text=_text, callback_data=f"controls force {chat_id} {item_id}"
+                        text=_text,
+                        premium=chat_id not in emoji.channels,
+                        callback_data=f"controls force {chat_id} {item_id}",
                     )
                 ]
             ]
@@ -136,9 +187,12 @@ class Inline:
         self, chat_id: int, _text: str, playing: bool
     ) -> types.InlineKeyboardMarkup:
         _action = "pause" if playing else "resume"
-        return self.ikm(
-            [[self.ikb(text=_text, callback_data=f"controls {_action} {chat_id} q")]]
+        button = self.ikb(
+            text=_text,
+            premium=chat_id not in emoji.channels,
+            callback_data=f"controls {_action} {chat_id} q",
         )
+        return self.ikm([[button]])
 
     def settings_markup(
         self, lang: dict, admin_only: bool, cmd_delete: bool, language: str, chat_id: int
@@ -192,11 +246,12 @@ class Inline:
         )
 
     def yt_key(self, link: str) -> types.InlineKeyboardMarkup:
+        # used by inline query results, which can't carry custom emoji
         return self.ikm(
             [
                 [
-                    self.ikb(text="❐", copy_text=link),
-                    self.ikb(text="Y᧐ᥙᴛᥙδᥱ", url=link),
+                    self.ikb(text="❐", premium=False, copy_text=link),
+                    self.ikb(text="Y᧐ᥙᴛᥙδᥱ", premium=False, url=link),
                 ],
             ]
         )

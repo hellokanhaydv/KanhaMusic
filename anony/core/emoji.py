@@ -36,6 +36,8 @@ CHANNEL_LINES = {
 INLINE = ("🥀", "🎧", "🎋", "⁉️", "ℹ️", "🎶", "✅", "✨")
 
 _pack: list[tuple[str, int]] = []
+# Telegram shows no custom emoji in channels, so their buttons use plain ones
+channels: set[int] = set()
 
 
 def premium(emoji: str) -> str:
