@@ -93,7 +93,9 @@ class Inline:
                 "general", "sudoers", "channel",
             ]
             buttons = [
-                self.ikb(text=_lang[f"cat_{cb}"], callback_data=f"help {cb}")
+                self.icon_button(_lang[f"cat_{cb}"], "📢", callback_data=f"help {cb}")
+                if cb == "channel"
+                else self.ikb(text=_lang[f"cat_{cb}"], callback_data=f"help {cb}")
                 for cb in cbs
             ]
             rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]

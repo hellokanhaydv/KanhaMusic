@@ -28,6 +28,11 @@ ICONS = {
     "error_tg_server": "❌", "error_rtmp": "❌", "pl_queued": "📝",
     "pl_empty": "📂", "pl_nothing": "📂",
 }
+# Channel Play help: command or setup step -> emoji in front of that line
+CHANNEL_LINES = {
+    "/cplay ": "🎵", "/cplayforce": "⚡", "/cpause": "⏸", "/cresume": "▶️",
+    "/cskip": "⏭", "/cstop": "⏹", "1.": "🎙", "2.": "👮", "3.": "✅",
+}
 INLINE = ("🥀", "🎧", "🎋", "⁉️", "ℹ️", "🎶", "✅", "✨")
 
 _pack: list[tuple[str, int]] = []
@@ -56,6 +61,16 @@ def icon(emoji: str) -> str | None:
 def plain(text: str) -> str:
     """Drop premium emoji tags for pop-up alerts, which are plain text."""
     return re.sub(r"</?emoji[^>]*>", "", text)
+
+
+def channel_help(text: str) -> str:
+    lines = text.split("\n")
+    for i, line in enumerate(lines):
+        for start, icon in CHANNEL_LINES.items():
+            if line.startswith(start):
+                lines[i] = f"{premium(icon)} {line}"
+                break
+    return "\n".join(lines)
 
 
 def decorate(text: str) -> str:
@@ -90,5 +105,7 @@ async def load() -> None:
     for strings in lang.languages.values():
         for key, icon in ICONS.items():
             text = decorate(strings[key])
+            if key == "h_channel":
+                text = channel_help(text)
             strings[key] = f"{premium(icon)} {text}" if icon else text
     logger.info(f"Loaded {len(_pack)} premium emoji.")
