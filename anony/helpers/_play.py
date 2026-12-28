@@ -7,6 +7,7 @@ import asyncio
 
 from pyrogram import enums, errors, types
 
+from anony.core import emoji
 from anony import app, config, db, logger, queue, yt
 from anony.helpers import utils
 
@@ -36,6 +37,8 @@ def checkUB(play):
             return await utils.notice(m, m.lang["play_user_invalid"])
 
         chat_id = m.chat.id
+        if channel:
+            emoji.channels.add(chat_id)
         if not channel and m.chat.type != enums.ChatType.SUPERGROUP:
             await utils.notice(m, m.lang["play_chat_invalid"])
             return await app.leave_chat(chat_id)

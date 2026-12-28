@@ -7,6 +7,7 @@ from html import escape
 from pyrogram import errors, types
 
 from anony import app, config, db, lang, logger, tasks
+from anony.helpers import buttons
 from anony.helpers._media import send_media
 
 
@@ -17,7 +18,7 @@ async def send_promo(chat_id: int) -> None:
     markup = types.InlineKeyboardMarkup(
         [
             [
-                types.InlineKeyboardButton(
+                buttons.ikb(
                     text=_lang["add_me"],
                     url=f"https://t.me/{app.username}?startgroup=true",
                 )
