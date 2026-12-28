@@ -7,6 +7,7 @@ from pathlib import Path
 
 from pyrogram import filters, types
 
+from anony.core import emoji
 from anony import anon, app, config, db, lang, queue, tg, yt
 from anony.helpers import buttons, mention_of, utils
 from anony.helpers._play import checkUB
@@ -104,14 +105,17 @@ async def play_hndlr(
         position = queue.add(m.chat.id, file)
 
         if position != 0 or await db.get_call(m.chat.id):
+            text = m.lang["play_queued"].format(
+                position,
+                file.url,
+                file.title,
+                file.duration,
+                mention,
+            )
+            if m.chat.id in emoji.channels:
+                text = emoji.remove(text)
             await sent.edit_text(
-                m.lang["play_queued"].format(
-                    position,
-                    file.url,
-                    file.title,
-                    file.duration,
-                    mention,
-                ),
+                text,
                 reply_markup=buttons.play_queued(
                     m.chat.id, file.id, m.lang["play_now"]
                 ),

@@ -65,6 +65,11 @@ def plain(text: str) -> str:
     return re.sub(r"</?emoji[^>]*>", "", text)
 
 
+def remove(text: str) -> str:
+    """Drop premium emoji altogether, with the space that follows each."""
+    return re.sub(r"<emoji[^>]*>[^<]*</emoji> ?", "", text)
+
+
 def channel_help(text: str) -> str:
     lines = text.split("\n")
     for i, line in enumerate(lines):

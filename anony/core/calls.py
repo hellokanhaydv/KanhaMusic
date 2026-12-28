@@ -176,11 +176,16 @@ class TgCall(PyTgCalls):
                 )
                 # heading and details in one box, the credit in its own
                 head, *details = [line for line in text.split("\n") if line]
-                details = [
-                    f"{emoji.premium(icon)} {line}"
-                    for icon, line in zip(("🎵", "⏳", "👤"), details)
-                ]
-                credit = f"{emoji.premium('⚡')} P᧐ᥕᥱrᥱɗ δy @KanhaYdv"
+                credit = "P᧐ᥕᥱrᥱɗ δy @KanhaYdv"
+                # channels only get the plain text, without any emoji
+                if chat_id in emoji.channels:
+                    head = emoji.remove(head)
+                else:
+                    details = [
+                        f"{emoji.premium(icon)} {line}"
+                        for icon, line in zip(("🎵", "⏳", "👤"), details)
+                    ]
+                    credit = f"{emoji.premium('⚡')} {credit}"
                 text = "\n\n".join((head, "\n".join(details)))
                 text += f"\n<blockquote>{credit}</blockquote>"
                 keyboard = buttons.controls(chat_id)
