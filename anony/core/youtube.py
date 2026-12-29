@@ -196,7 +196,7 @@ class YouTube:
 
         temp = f"{filename}.{id(asyncio.current_task())}.part"
         params = {
-            "url": video_id,
+            "query": video_id,
             "type": "video" if video else "audio",
             "api_key": config.API_KEY,
         }
