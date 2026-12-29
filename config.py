@@ -24,9 +24,9 @@ class Config:
         self.AUTO_BROADCAST: bool = getenv("AUTO_BROADCAST", "True").lower() == "true"
         self.BROADCASTS_PER_DAY = max(1, int(getenv("BROADCASTS_PER_DAY", 12)))
 
-        # Download API (key from @SHRUTIAPIBOT); yt-dlp is used if it fails
-        self.API_URL = getenv("SHRUTI_API_URL", "https://api.shrutibots.in").rstrip("/")
-        self.API_KEY = getenv("SHRUTI_API_KEY", "ShrutiBotsh2jcm4QdSPD4etzslKWd")
+        # Download API (key from @Ishanimusicapibot); yt-dlp is used if it fails
+        self.API_URL = getenv("SHRUTI_API_URL", "https://ishani.dpdns.org").rstrip("/")
+        self.API_KEY = getenv("SHRUTI_API_KEY", "")
 
         self.SESSION1 = getenv("SESSION", None)
         self.SESSION2 = getenv("SESSION2", None)
