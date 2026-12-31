@@ -60,6 +60,11 @@ def icon(emoji: str) -> str | None:
     return premium(emoji).split('"')[1]
 
 
+def alt(doc_id: str) -> str | None:
+    """The plain emoji a custom emoji stands in for."""
+    return next((alt for alt, i in _pack if str(i) == str(doc_id)), None)
+
+
 def plain(text: str) -> str:
     """Drop premium emoji tags for pop-up alerts, which are plain text."""
     return re.sub(r"</?emoji[^>]*>", "", text)
