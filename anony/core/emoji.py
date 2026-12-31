@@ -75,6 +75,16 @@ def remove(text: str) -> str:
     return re.sub(r"<emoji[^>]*>[^<]*</emoji> ?", "", text)
 
 
+def details(text: str) -> str:
+    """Put an emoji in front of the title, duration and requester lines, which
+    follow the heading of the song details."""
+    head, *lines = [line for line in text.split("\n") if line]
+    lines = [
+        f"{premium(icon)} {line}" for icon, line in zip(("🎵", "⏳", "👤"), lines)
+    ]
+    return "\n\n".join((head, "\n".join(lines)))
+
+
 def channel_help(text: str) -> str:
     lines = text.split("\n")
     for i, line in enumerate(lines):
