@@ -15,6 +15,7 @@ INTERVAL = 10  # seconds between two looks at a voice chat
 LIMIT = 30  # names in one join or left message
 DELETE_AFTER = 6  # seconds until the logger's messages disappear
 MENU_AFTER = 60  # the settings message stays longer, to be tapped
+LIST_AFTER = 8  # the list of who is in the voice chat
 
 _FONT = str.maketrans("abcdefghijklmnopqrstuvwxyz", "ᥲδᥴɗᥱfgɦijκᥣⲙᥒ᧐ρqrsᴛᥙ᥎ᥕ᥊yᤁ")
 
@@ -130,10 +131,10 @@ async def watch() -> None:
         await asyncio.sleep(INTERVAL)
 
 
-async def _reply(m: types.Message, text: str) -> None:
+async def _reply(m: types.Message, text: str, delay: int = DELETE_AFTER) -> None:
     """Answer a command, then delete both messages."""
     sent = await m.reply_text(text, reply_markup=_support())
-    utils.delete_later(sent, m, delay=DELETE_AFTER)
+    utils.delete_later(sent, m, delay=delay)
 
 
 async def switch(chat_id: int, on: bool) -> str:
@@ -174,7 +175,7 @@ def _menu(chat_id: int) -> tuple[str, types.InlineKeyboardMarkup]:
 
 
 @app.on_message(
-    filters.command(["vclogger", "vclog"]) & filters.group & ~app.bl_users
+    filters.command(["vclogger"]) & filters.group & ~app.bl_users
 )
 @lang.language()
 @can_manage_vc
@@ -208,7 +209,7 @@ async def _vclog_button(_, query: types.CallbackQuery):
         pass
 
 
-@app.on_message(filters.command(["vcusers", "vclist"]) & filters.group & ~app.bl_users)
+@app.on_message(filters.command(["vclog", "vcusers", "vclist"]) & filters.group & ~app.bl_users)
 @lang.language()
 @can_manage_vc
 async def _vcusers(_, m: types.Message):
@@ -221,7 +222,11 @@ async def _vcusers(_, m: types.Message):
         )
     if not people:
         return await _reply(m, font("Nobody is in the voice chat."))
-    await _reply(m, _listing(f"In VC: {len(people)}", "🎙", list(people.values())))
+    await _reply(
+        m,
+        _listing(f"In VC: {len(people)}", "🎙", list(people.values())),
+        LIST_AFTER,
+    )
 
 
 watcher = asyncio.create_task(watch())
