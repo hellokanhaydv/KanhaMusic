@@ -114,8 +114,11 @@ async def play_hndlr(
                 file.duration,
                 mention,
             )
+            # channels only get the plain text, without any emoji
             if m.chat.id in emoji.channels:
                 text = emoji.remove(text)
+            else:
+                text = emoji.details(text)
             keyboard = buttons.play_queued(m.chat.id, file.id, m.lang["play_now"])
             try:
                 await app.edit_message_text(

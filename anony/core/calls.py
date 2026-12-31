@@ -191,10 +191,7 @@ class TgCall(PyTgCalls):
                 if chat_id in emoji.channels:
                     head = emoji.remove(head)
                 else:
-                    details = [
-                        f"{emoji.premium(icon)} {line}"
-                        for icon, line in zip(("🎵", "⏳", "👤"), details)
-                    ]
+                    details = emoji.details("\n".join([head, *details])).split("\n")[2:]
                     credit = f"{emoji.premium('⚡')} {credit}"
                 text = "\n\n".join((head, "\n".join(details)))
                 text += f"\n<blockquote>{credit}</blockquote>"
