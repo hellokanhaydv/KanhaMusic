@@ -3,12 +3,14 @@
 # This file is part of AnonXMusic
 
 
+from html import escape
 from pathlib import Path
 
 from pyrogram import filters, types
 
 from anony.core import emoji
-from anony import anon, app, config, db, lang, queue, tg, yt
+from anony import anon, app, config, db, lang, logger, queue, tg, yt
+from anony.helpers import _rich as rich
 from anony.helpers import buttons, mention_of, utils
 from anony.helpers._play import checkUB
 
@@ -108,18 +110,23 @@ async def play_hndlr(
             text = m.lang["play_queued"].format(
                 position,
                 file.url,
-                file.title,
+                escape(file.title),
                 file.duration,
                 mention,
             )
             if m.chat.id in emoji.channels:
                 text = emoji.remove(text)
-            await sent.edit_text(
-                text,
-                reply_markup=buttons.play_queued(
-                    m.chat.id, file.id, m.lang["play_now"]
-                ),
-            )
+            keyboard = buttons.play_queued(m.chat.id, file.id, m.lang["play_now"])
+            try:
+                await app.edit_message_text(
+                    chat_id=m.chat.id,
+                    message_id=sent.id,
+                    rich_message=rich.card(text),
+                    reply_markup=keyboard,
+                )
+            except Exception as ex:
+                logger.warning("Rich message failed in %s: %s", m.chat.id, ex)
+                await sent.edit_text(text, reply_markup=keyboard)
             utils.delete_later(sent, m)
             if tracks:
                 added = playlist_to_queue(m.chat.id, tracks)

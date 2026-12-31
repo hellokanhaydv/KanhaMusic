@@ -4,6 +4,7 @@
 
 
 import asyncio
+from html import escape
 
 from ntgcalls import (ConnectionNotFound, TelegramServerError,
                       RTMPStreamingUnsupported, ConnectionError,
@@ -18,6 +19,7 @@ from anony import (app, config, db, lang, logger,
                    queue, thumb, userbot, yt)
 from anony.core import emoji
 from anony.helpers import Media, Track, buttons, utils
+from anony.helpers import _rich as rich
 
 
 class TgCall(PyTgCalls):
@@ -98,14 +100,23 @@ class TgCall(PyTgCalls):
                 return await app.edit_message_reply_markup(
                     chat_id=chat_id, message_id=old_id, reply_markup=keyboard
                 )
-            sent = await app.send_message(
-                chat_id=chat_id,
-                text=text,
-                reply_markup=keyboard,
-                # or the song link would bring a picture back as a preview
-                link_preview_options=LinkPreviewOptions(is_disabled=True),
-                disable_notification=True,
-            )
+            try:
+                sent = await app.send_rich_message(
+                    chat_id=chat_id,
+                    rich_message=rich.card(text),
+                    reply_markup=keyboard,
+                    disable_notification=True,
+                )
+            except Exception as ex:
+                logger.warning("Rich message failed in %s: %s", chat_id, ex)
+                sent = await app.send_message(
+                    chat_id=chat_id,
+                    text=text,
+                    reply_markup=keyboard,
+                    # or the song link would bring a picture back as a preview
+                    link_preview_options=LinkPreviewOptions(is_disabled=True),
+                    disable_notification=True,
+                )
             if not playing():  # skipped or stopped while sending
                 return await sent.delete()
             media.message_id = sent.id
@@ -170,7 +181,7 @@ class TgCall(PyTgCalls):
                 await db.add_call(chat_id)
                 text = _lang["play_media"].format(
                     media.url,
-                    media.title,
+                    escape(media.title),
                     media.duration,
                     media.user,
                 )
