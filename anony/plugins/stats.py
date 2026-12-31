@@ -16,7 +16,7 @@ from anony.plugins import all_modules
 from anony.helpers._media import edit_media, reply_media
 
 
-@app.on_message(filters.command(["stats"]) & filters.group & ~app.bl_users)
+@app.on_message(filters.command(["stats"]) & ~app.bl_users)
 @lang.language()
 async def _stats(_, m: types.Message):
     sent = await reply_media(
