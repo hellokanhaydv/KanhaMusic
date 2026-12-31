@@ -1,0 +1,171 @@
+# VC logger: says who joined and who left a group's voice chat.
+# The assistant reads the list every few seconds, without joining the call.
+
+
+import asyncio
+from html import escape
+
+from pyrogram import errors, filters, raw, types
+
+from anony import app, db, lang, logger
+from anony.core import emoji
+from anony.helpers import can_manage_vc, utils
+
+INTERVAL = 10  # seconds between two looks at a voice chat
+LIMIT = 30  # names in one join or left message
+
+_FONT = str.maketrans("abcdefghijklmnopqrstuvwxyz", "ᥲδᥴɗᥱfgɦijκᥣⲙᥒ᧐ρqrsᴛᥙ᥎ᥕ᥊yᤁ")
+
+enabled: set[int] = set()
+# chat id -> {user id: name} seen last time; missing until the first look
+seen: dict[int, dict[int, str]] = {}
+
+
+def font(text: str) -> str:
+    return text.translate(_FONT)
+
+
+async def _call_of(client, chat_id: int):
+    """The group's running voice chat, or None."""
+    try:
+        peer = await client.resolve_peer(chat_id)
+    except (errors.RPCError, KeyError, ValueError):
+        # a fresh session does not know the group until it has listed its chats
+        async for _ in client.get_dialogs():
+            pass
+        peer = await client.resolve_peer(chat_id)
+    full = await client.invoke(raw.functions.channels.GetFullChannel(channel=peer))
+    return full.full_chat.call
+
+
+async def participants(chat_id: int) -> dict[int, str] | None:
+    """Everyone in the voice chat except the assistant; None without a call."""
+    client = await db.get_client(chat_id)
+    call = await _call_of(client, chat_id)
+    if not call:
+        return None
+
+    people, offset = {}, ""
+    while True:
+        result = await client.invoke(
+            raw.functions.phone.GetGroupParticipants(
+                call=call, ids=[], sources=[], offset=offset, limit=200
+            )
+        )
+        users = {user.id: user for user in result.users}
+        chats = {chat.id: chat for chat in result.chats}
+        for item in result.participants:
+            if item.is_self or item.left:
+                continue
+            peer = item.peer
+            if isinstance(peer, raw.types.PeerUser):
+                user = users.get(peer.user_id)
+                name = escape((user and user.first_name) or str(peer.user_id))
+                people[peer.user_id] = (
+                    f'<a href="tg://user?id={peer.user_id}">{name}</a>'
+                )
+            else:  # someone who joined as a channel or group
+                key = getattr(peer, "channel_id", None) or peer.chat_id
+                chat = chats.get(key)
+                people[-key] = escape(chat.title if chat else str(key))
+        offset = result.next_offset
+        if not offset or not result.participants:
+            return people
+
+
+def _listing(title: str, icon: str, names: list[str]) -> str:
+    lines = [f"{i}. {name}" for i, name in enumerate(names[:LIMIT], 1)]
+    if len(names) > LIMIT:
+        lines.append(f"+ {len(names) - LIMIT} {font('more')}")
+    return f"{emoji.premium(icon)} {font(title)}\n\n" + "\n".join(lines)
+
+
+async def check(chat_id: int) -> None:
+    """Look at the voice chat once and report what changed."""
+    now = await participants(chat_id) or {}
+    before = seen.get(chat_id)
+    seen[chat_id] = now
+    if before is None:
+        return
+
+    for title, icon, names in (
+        ("Joined VC", "✅", [name for key, name in now.items() if key not in before]),
+        ("Left VC", "❌", [name for key, name in before.items() if key not in now]),
+    ):
+        if names:
+            await app.send_message(
+                chat_id=chat_id,
+                text=_listing(title, icon, names),
+                disable_notification=True,
+            )
+
+
+async def watch() -> None:
+    doc = await db.cache.find_one({"_id": "vclogger"}) or {}
+    enabled.update(doc.get("chat_ids", []))
+    while True:
+        for chat_id in list(enabled):
+            try:
+                await check(chat_id)
+            except errors.FloodWait as ex:
+                await asyncio.sleep(ex.value)
+            except Exception as ex:
+                logger.warning("VC logger failed in %s: %s", chat_id, type(ex).__name__)
+        await asyncio.sleep(INTERVAL)
+
+
+@app.on_message(filters.command(["vclogger"]) & filters.group & ~app.bl_users)
+@lang.language()
+@can_manage_vc
+async def _vclogger(_, m: types.Message):
+    arg = m.command[1].lower() if len(m.command) > 1 else None
+    if arg not in ("on", "off"):
+        state = "on" if m.chat.id in enabled else "off"
+        return await utils.notice(
+            m, f"VC {font('logger is')} {state}. <code>/vclogger on|off</code>"
+        )
+
+    chat_id = m.chat.id
+    seen.pop(chat_id, None)
+    if arg == "off":
+        enabled.discard(chat_id)
+        await db.cache.update_one(
+            {"_id": "vclogger"}, {"$pull": {"chat_ids": chat_id}}
+        )
+        return await m.reply_text(f"VC {font('logger is')} <b>off</b>.")
+
+    try:
+        seen[chat_id] = await participants(chat_id) or {}
+    except Exception as ex:
+        logger.warning("VC logger failed in %s: %s", chat_id, type(ex).__name__)
+        return await m.reply_text(
+            font("The assistant is not in this group yet. Play a song once with")
+            + " /play, "
+            + font("then try again.")
+        )
+    enabled.add(chat_id)
+    await db.cache.update_one(
+        {"_id": "vclogger"}, {"$addToSet": {"chat_ids": chat_id}}, upsert=True
+    )
+    await m.reply_text(f"VC {font('logger is')} <b>on</b>.")
+
+
+@app.on_message(filters.command(["vcusers", "vclist"]) & filters.group & ~app.bl_users)
+@lang.language()
+@can_manage_vc
+async def _vcusers(_, m: types.Message):
+    try:
+        people = await participants(m.chat.id)
+    except Exception as ex:
+        logger.warning("VC list failed in %s: %s", m.chat.id, type(ex).__name__)
+        return await utils.notice(
+            m, font("Could not read the voice chat. Play a song once, then try again.")
+        )
+    if not people:
+        return await utils.notice(m, font("Nobody is in the voice chat."))
+    await m.reply_text(
+        _listing(f"In VC: {len(people)}", "🎙", list(people.values()))
+    )
+
+
+watcher = asyncio.create_task(watch())
