@@ -9,6 +9,7 @@ from html import escape
 from ntgcalls import (ConnectionNotFound, TelegramServerError,
                       RTMPStreamingUnsupported, ConnectionError,
                       TransportParseException)
+from pyrogram.enums import ParseMode
 from pyrogram.errors import RPCError
 from pyrogram.types import InputMediaPhoto, LinkPreviewOptions, Message
 from pytgcalls import PyTgCalls, exceptions, types
@@ -18,7 +19,8 @@ from anony import (app, config, db, lang, logger,
                    queue, thumb, userbot, yt)
 from anony.core import emoji
 from anony.helpers import Media, Track, buttons, utils
-from anony.helpers import _rich as rich
+
+HTML = ParseMode.HTML
 
 
 class TgCall(PyTgCalls):
@@ -99,23 +101,15 @@ class TgCall(PyTgCalls):
                 return await app.edit_message_reply_markup(
                     chat_id=chat_id, message_id=old_id, reply_markup=keyboard
                 )
-            try:
-                sent = await app.send_rich_message(
-                    chat_id=chat_id,
-                    rich_message=rich.card(text),
-                    reply_markup=keyboard,
-                    disable_notification=True,
-                )
-            except Exception as ex:
-                logger.warning("Rich message failed in %s: %s", chat_id, ex)
-                sent = await app.send_message(
-                    chat_id=chat_id,
-                    text=text,
-                    reply_markup=keyboard,
-                    # or the song link would bring a picture back as a preview
-                    link_preview_options=LinkPreviewOptions(is_disabled=True),
-                    disable_notification=True,
-                )
+            sent = await app.send_message(
+                chat_id=chat_id,
+                text=text,
+                reply_markup=keyboard,
+                # or the song link would bring a picture back as a preview
+                link_preview_options=LinkPreviewOptions(is_disabled=True),
+                disable_notification=True,
+                parse_mode=HTML,
+            )
             if not playing():  # skipped or stopped while sending
                 return await sent.delete()
             media.message_id = sent.id
@@ -206,7 +200,9 @@ class TgCall(PyTgCalls):
                             reply_markup=keyboard,
                         )
                     else:
-                        await message.edit_text(text, reply_markup=keyboard)
+                        await message.edit_text(
+                            text, reply_markup=keyboard, parse_mode=HTML
+                        )
                 except RPCError:
                     if _thumb:
                         sent = await app.send_photo(
@@ -220,6 +216,7 @@ class TgCall(PyTgCalls):
                             chat_id=chat_id,
                             text=text,
                             reply_markup=keyboard,
+                            parse_mode=HTML,
                         )
                     try:
                         await message.delete()
@@ -314,7 +311,9 @@ class TgCall(PyTgCalls):
             return await self.stop(chat_id)
 
         _lang = await lang.get_lang(chat_id)
-        msg = await app.send_message(chat_id=chat_id, text=_lang["play_next"])
+        msg = await app.send_message(
+            chat_id=chat_id, text=_lang["play_next"], parse_mode=HTML
+        )
         if not media.file_path:
             media.file_path = await yt.download(media.id, video=media.video)
             if not media.file_path:

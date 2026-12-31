@@ -1,4 +1,4 @@
-# Song details as a Telegram rich message: a heading, a table and the credit.
+# Messages laid out as Telegram rich messages.
 
 
 import re
@@ -40,26 +40,4 @@ def page(text: str, media: str | None = None) -> types.InputRichMessage:
         body = body.strip().replace("\n", "<br>")
         if body:
             html += f"<blockquote{expandable}><b>{body}</b></blockquote>"
-    return types.InputRichMessage(html=html)
-
-
-def card(text: str) -> types.InputRichMessage:
-    """Lay out the usual song details text: heading, "label: value" lines and
-    an optional blockquote at the end."""
-    text = _tags(text)
-    text, _, quote = text.partition("<blockquote>")
-    head, *lines = [line for line in text.split("\n") if line.strip()]
-
-    rows = ""
-    for line in lines:
-        label, found, value = line.partition(":</b>")
-        if found:
-            rows += f"<tr><td>{label}</b></td><td><b>{value.strip()}</b></td></tr>"
-        else:
-            rows += f'<tr><td colspan="2"><b>{line}</b></td></tr>'
-
-    html = f"<h4>{head}</h4><table bordered striped>{rows}</table>"
-    if quote:
-        quote = quote.replace("</blockquote>", "")
-        html += f"<blockquote><b>{quote}</b></blockquote>"
     return types.InputRichMessage(html=html)
