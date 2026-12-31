@@ -8,7 +8,7 @@ from pyrogram import enums, filters, types
 
 from anony import app, config, db, lang
 from anony.helpers import _forcejoin, buttons, utils
-from anony.helpers._media import input_media, reply_media
+from anony.helpers._media import edit_media, reply_media
 from anony.plugins.autobroadcast import send_promo
 from anony.plugins.gclink import send_group_link
 
@@ -44,9 +44,11 @@ async def _verify(_, query: types.CallbackQuery):
         return await query.answer(_forcejoin.NOT_JOINED, show_alert=True)
 
     await query.answer()
-    await query.edit_message_media(
-        media=input_media(config.START_IMG, _start_pm(query.lang, query.from_user)),
-        reply_markup=buttons.start_key(query.lang, True),
+    await edit_media(
+        query.message,
+        config.START_IMG,
+        _start_pm(query.lang, query.from_user),
+        buttons.start_key(query.lang, True),
     )
 
 

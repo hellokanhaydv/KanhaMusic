@@ -3,7 +3,7 @@
 # This file is part of AnonXMusic
 
 
-from pyrogram import types
+from pyrogram import enums, types
 
 from anony import app, config, lang
 from anony.core import emoji
@@ -59,7 +59,10 @@ class Inline:
         if not icon_id:
             text = f"{icon} {text}"
         return types.InlineKeyboardButton(
-            text=text, icon_custom_emoji_id=icon_id, **kwargs
+            text=text,
+            icon_custom_emoji_id=icon_id,
+            style=enums.ButtonStyle.PRIMARY,
+            **kwargs,
         )
 
     def progress(self, media, length: int = 12) -> str:

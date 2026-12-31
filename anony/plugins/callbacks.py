@@ -10,6 +10,7 @@ from pyrogram import enums, errors, filters, types
 
 from anony import anon, app, config, db, lang, queue, tg, yt
 from anony.core.emoji import plain
+from anony.helpers._media import edit_media
 from anony.helpers import Track, admin_check, buttons, can_manage_vc, utils
 
 
@@ -118,6 +119,13 @@ async def _controls(_, query: types.CallbackQuery):
                 await query.message.reply_text(reply, quote=False)
             )
             await query.message.delete()
+        elif not (query.message.caption or query.message.text):
+            # a rich message has no text to add to
+            await query.edit_message_reply_markup(
+                reply_markup=buttons.controls(
+                    chat_id, status=status if action != "resume" else None
+                )
+            )
         else:
             mtext = re.sub(
                 r"\n\n<blockquote>(?:(?!</blockquote>|@KanhaYdv).)*</blockquote>",
@@ -128,11 +136,11 @@ async def _controls(_, query: types.CallbackQuery):
             keyboard = buttons.controls(
                 chat_id, status=status if action != "resume" else None
             )
-        await query.edit_message_text(
-            f"{mtext}\n\n<blockquote>{reply}</blockquote>",
-            reply_markup=keyboard,
-            link_preview_options=types.LinkPreviewOptions(is_disabled=True),
-        )
+            await query.edit_message_text(
+                f"{mtext}\n\n<blockquote>{reply}</blockquote>",
+                reply_markup=keyboard,
+                link_preview_options=types.LinkPreviewOptions(is_disabled=True),
+            )
     except Exception:
         pass
 
@@ -175,6 +183,16 @@ async def _add_it(_, query: types.CallbackQuery):
     await query.answer(query.lang["pl_added"].format(1, len(songs)), show_alert=True)
 
 
+async def _show(query: types.CallbackQuery, text: str, markup) -> None:
+    """Change the menu page, keeping the start video on top in private chats."""
+    if query.message.media:
+        await query.edit_message_caption(caption=text, reply_markup=markup)
+    elif query.message.chat.type == enums.ChatType.PRIVATE:
+        await edit_media(query.message, config.START_IMG, text, markup)
+    else:
+        await query.edit_message_text(text=text, reply_markup=markup)
+
+
 @app.on_callback_query(filters.regex("^about$") & ~app.bl_users)
 @lang.language()
 async def _about(_, query: types.CallbackQuery):
@@ -185,10 +203,7 @@ async def _about(_, query: types.CallbackQuery):
     markup = buttons.ikm(
         [[buttons.ikb(text=query.lang["back"], callback_data="help home")]]
     )
-    if query.message.media:
-        await query.edit_message_caption(caption=text, reply_markup=markup)
-    else:
-        await query.edit_message_text(text=text, reply_markup=markup)
+    await _show(query, text, markup)
 
 
 @app.on_callback_query(filters.regex("^help") & ~app.bl_users)
@@ -219,10 +234,7 @@ async def _help(_, query: types.CallbackQuery):
         text = query.lang[f"h_{data[1]}"]
         markup = buttons.help_markup(query.lang, True)
 
-    if query.message.media:
-        await query.edit_message_caption(caption=text, reply_markup=markup)
-    else:
-        await query.edit_message_text(text=text, reply_markup=markup)
+    await _show(query, text, markup)
 
 
 @app.on_callback_query(filters.regex("^settings") & ~app.bl_users)
