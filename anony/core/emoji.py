@@ -18,7 +18,7 @@ ICONS = {
     "play_resumed": "▶️", "play_skipped": "⏭", "play_replayed": "🔁",
     "play_stopped": "⏹", "playlist_queued": "📝", "queue_curr": "🎧",
     "pl_title": "📂", "pinging": "⏳", "ping_pong": "🏓", "stats_user": "📊",
-    "auto_promo": "🔥", "h_channel": "📢", "play_again": "🔁",
+    "auto_promo": "🔥", "h_channel": "📢", "h_vclogger": None, "play_again": "🔁",
     "cplay_usage": "ℹ️", "play_usage": "ℹ️", "cplay_need_admin": "⚠️",
     "admin_required": "⚠️", "play_admin": "👮", "user_no_perms": "🚫",
     "not_playing": "🔇", "play_already_paused": "⚠️", "play_not_paused": "⚠️",
@@ -33,7 +33,7 @@ CHANNEL_LINES = {
     "/cplay ": "🎵", "/cplayforce": "⚡", "/cpause": "⏸", "/cresume": "▶️",
     "/cskip": "⏭", "/cstop": "⏹", "1.": "🎙", "2.": "👮", "3.": "✅",
 }
-INLINE = ("🥀", "🎧", "🎋", "⁉️", "ℹ️", "🎶", "✅", "✨")
+INLINE = ("🎙", "🥀", "🎧", "🎋", "⁉️", "ℹ️", "🎶", "✅", "✨")
 
 _pack: list[tuple[str, int]] = []
 # Telegram shows no custom emoji in channels, so their buttons use plain ones
