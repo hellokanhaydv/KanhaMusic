@@ -6,13 +6,14 @@
 from html import escape
 from pathlib import Path
 
-from pyrogram import filters, types
+from pyrogram import enums, filters, types
 
 from anony.core import emoji
 from anony import anon, app, config, db, lang, logger, queue, tg, yt
-from anony.helpers import _rich as rich
 from anony.helpers import buttons, mention_of, utils
 from anony.helpers._play import checkUB
+
+HTML = enums.ParseMode.HTML
 
 
 def playlist_to_queue(chat_id: int, tracks: list) -> str:
@@ -41,7 +42,9 @@ async def play_hndlr(
     video: bool = False,
     url: str = None,
 ) -> None:
-    sent = await m.reply_text(m.lang["play_searching"])
+    # the play messages stay ordinary ones (naming a parse mode skips the rich
+    # layout), with premium emoji in the text and the buttons underneath
+    sent = await m.reply_text(m.lang["play_searching"], parse_mode=HTML)
     file = None
     mention = mention_of(m)
     media = tg.get_media(m.reply_to_message) if m.reply_to_message else None
@@ -120,16 +123,7 @@ async def play_hndlr(
             else:
                 text = emoji.details(text)
             keyboard = buttons.play_queued(m.chat.id, file.id, m.lang["play_now"])
-            try:
-                await app.edit_message_text(
-                    chat_id=m.chat.id,
-                    message_id=sent.id,
-                    rich_message=rich.card(text),
-                    reply_markup=keyboard,
-                )
-            except Exception as ex:
-                logger.warning("Rich message failed in %s: %s", m.chat.id, ex)
-                await sent.edit_text(text, reply_markup=keyboard)
+            await sent.edit_text(text, reply_markup=keyboard, parse_mode=HTML)
             utils.delete_later(sent, m)
             if tracks:
                 added = playlist_to_queue(m.chat.id, tracks)
@@ -145,7 +139,7 @@ async def play_hndlr(
         if Path(fname).exists():
             file.file_path = fname
         else:
-            await sent.edit_text(m.lang["play_downloading"])
+            await sent.edit_text(m.lang["play_downloading"], parse_mode=HTML)
             file.file_path = await yt.download(file.id, video=video)
 
     await anon.play_media(chat_id=m.chat.id, message=sent, media=file)
