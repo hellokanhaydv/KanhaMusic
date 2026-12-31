@@ -15,7 +15,8 @@ CALLBACK_ICONS = {
     "cancel_dl": "❌", "help": "❓", "help back": "🔙", "help home": "🔙",
     "help close": "❌", "help playback": "🎵", "help controls": "🎛",
     "help playlists": "📂", "help admins": "👮", "help general": "📌",
-    "help sudoers": "👑", "help channel": "📢", "controls status": "📊",
+    "help sudoers": "👑", "help channel": "📢", "help vclogger": "🎙",
+    "vclog on": "✅", "vclog off": "❌", "controls status": "📊",
     "controls force": "▶️", "controls pause": "⏸", "controls resume": "▶️",
     "settings": "⚙️", "settings play": "👮", "settings delete": "🗑",
     "lang_change": "🌐", "language": "🌐",
@@ -144,7 +145,7 @@ class Inline:
         else:
             cbs = [
                 "playback", "controls", "playlists", "admins",
-                "general", "sudoers", "channel",
+                "general", "sudoers", "channel", "vclogger",
             ]
             buttons = [
                 self.ikb(text=_lang[f"cat_{cb}"], callback_data=f"help {cb}")

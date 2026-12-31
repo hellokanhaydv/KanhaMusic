@@ -9,11 +9,13 @@ from pyrogram import errors, filters, raw, types
 
 from anony import app, config, db, lang, logger
 from anony.core import emoji
-from anony.helpers import can_manage_vc, utils
+from anony.helpers import buttons, can_manage_vc, utils
 
 INTERVAL = 10  # seconds between two looks at a voice chat
 LIMIT = 30  # names in one join or left message
 DELETE_AFTER = 6  # seconds until the logger's messages disappear
+MENU_AFTER = 60  # the settings message stays longer, to be tapped
+LIST_AFTER = 8  # the list of who is in the voice chat
 
 _FONT = str.maketrans("abcdefghijklmnopqrstuvwxyz", "ᥲδᥴɗᥱfgɦijκᥣⲙᥒ᧐ρqrsᴛᥙ᥎ᥕ᥊yᤁ")
 
@@ -102,8 +104,8 @@ async def check(chat_id: int) -> None:
         return
 
     for title, icon, names in (
-        ("Joined VC", "✅", [name for key, name in now.items() if key not in before]),
-        ("Left VC", "❌", [name for key, name in before.items() if key not in now]),
+        ("#ᴊᴏɪɴᴇᴅᴠᴄ", "✅", [name for key, name in now.items() if key not in before]),
+        ("#ʟᴇꜰᴛᴠᴄ", "❌", [name for key, name in before.items() if key not in now]),
     ):
         if names:
             sent = await app.send_message(
@@ -129,38 +131,27 @@ async def watch() -> None:
         await asyncio.sleep(INTERVAL)
 
 
-async def _reply(m: types.Message, text: str) -> None:
+async def _reply(m: types.Message, text: str, delay: int = DELETE_AFTER) -> None:
     """Answer a command, then delete both messages."""
     sent = await m.reply_text(text, reply_markup=_support())
-    utils.delete_later(sent, m, delay=DELETE_AFTER)
+    utils.delete_later(sent, m, delay=delay)
 
 
-@app.on_message(filters.command(["vclogger"]) & filters.group & ~app.bl_users)
-@lang.language()
-@can_manage_vc
-async def _vclogger(_, m: types.Message):
-    arg = m.command[1].lower() if len(m.command) > 1 else None
-    if arg not in ("on", "off"):
-        state = "on" if m.chat.id in enabled else "off"
-        return await _reply(
-            m, f"VC {font('logger is')} {state}. <code>/vclogger on|off</code>"
-        )
-
-    chat_id = m.chat.id
+async def switch(chat_id: int, on: bool) -> str:
+    """Turn the logger on or off and say how it went."""
     seen.pop(chat_id, None)
-    if arg == "off":
+    if not on:
         enabled.discard(chat_id)
         await db.cache.update_one(
             {"_id": "vclogger"}, {"$pull": {"chat_ids": chat_id}}
         )
-        return await _reply(m, f"VC {font('logger is')} <b>off</b>.")
+        return f"VC {font('logger is')} <b>off</b>."
 
     try:
         seen[chat_id] = await participants(chat_id) or {}
     except Exception as ex:
         logger.warning("VC logger failed in %s: %s", chat_id, type(ex).__name__)
-        return await _reply(
-            m,
+        return (
             font("The assistant is not in this group yet. Play a song once with")
             + " /play, "
             + font("then try again.")
@@ -169,10 +160,56 @@ async def _vclogger(_, m: types.Message):
     await db.cache.update_one(
         {"_id": "vclogger"}, {"$addToSet": {"chat_ids": chat_id}}, upsert=True
     )
-    await _reply(m, f"VC {font('logger is')} <b>on</b>.")
+    return f"VC {font('logger is')} <b>on</b>."
 
 
-@app.on_message(filters.command(["vcusers", "vclist"]) & filters.group & ~app.bl_users)
+def _menu(chat_id: int) -> tuple[str, types.InlineKeyboardMarkup]:
+    """The settings message: whether it is on, with Enable and Disable."""
+    state = "on ✅" if chat_id in enabled else "off ❌"
+    text = f"{emoji.premium('🎙')} <u><b>VC {font('Logger')}</b></u>\n\n{font('Status')}: <b>{state}</b>"
+    row = [
+        buttons.ikb(text=font("Enable"), callback_data="vclog on"),
+        buttons.ikb(text=font("Disable"), callback_data="vclog off"),
+    ]
+    return text, types.InlineKeyboardMarkup([row, *_support().inline_keyboard])
+
+
+@app.on_message(
+    filters.command(["vclogger"]) & filters.group & ~app.bl_users
+)
+@lang.language()
+@can_manage_vc
+async def _vclogger(_, m: types.Message):
+    arg = m.command[1].lower() if len(m.command) > 1 else None
+    if arg in ("on", "off"):
+        return await _reply(m, await switch(m.chat.id, arg == "on"))
+
+    text, markup = _menu(m.chat.id)
+    sent = await m.reply_text(text, reply_markup=markup)
+    utils.delete_later(sent, m, delay=MENU_AFTER)
+
+
+@app.on_callback_query(filters.regex("^vclog ") & ~app.bl_users)
+@lang.language()
+@can_manage_vc
+async def _vclog_button(_, query: types.CallbackQuery):
+    chat_id = query.message.chat.id
+    on = query.data.split()[1] == "on"
+    result = await switch(chat_id, on)
+    if on and chat_id not in enabled:  # say why it could not be turned on
+        await query.answer()
+        sent = await query.message.reply_text(result, reply_markup=_support())
+        return utils.delete_later(sent, delay=DELETE_AFTER)
+
+    await query.answer(f"VC logger {'on' if on else 'off'}")
+    text, markup = _menu(chat_id)
+    try:
+        await query.edit_message_text(text=text, reply_markup=markup)
+    except errors.MessageNotModified:
+        pass
+
+
+@app.on_message(filters.command(["vclog", "vcusers", "vclist"]) & filters.group & ~app.bl_users)
 @lang.language()
 @can_manage_vc
 async def _vcusers(_, m: types.Message):
@@ -185,7 +222,11 @@ async def _vcusers(_, m: types.Message):
         )
     if not people:
         return await _reply(m, font("Nobody is in the voice chat."))
-    await _reply(m, _listing(f"In VC: {len(people)}", "🎙", list(people.values())))
+    await _reply(
+        m,
+        _listing(f"In VC: {len(people)}", "🎙", list(people.values())),
+        LIST_AFTER,
+    )
 
 
 watcher = asyncio.create_task(watch())
