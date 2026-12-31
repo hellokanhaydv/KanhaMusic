@@ -13,7 +13,7 @@ from pytgcalls import __version__ as pytgver
 
 from anony import app, config, db, lang, userbot
 from anony.plugins import all_modules
-from anony.helpers._media import reply_media
+from anony.helpers._media import edit_media, reply_media
 
 
 @app.on_message(filters.command(["stats"]) & filters.group & ~app.bl_users)
@@ -52,4 +52,4 @@ async def _stats(_, m: types.Message):
             __version__,
             pytgver,
         )
-    await sent.edit_caption(_utext)
+    await edit_media(sent, config.PING_IMG, _utext)

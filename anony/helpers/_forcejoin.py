@@ -5,6 +5,7 @@ import re
 
 from pyrogram import enums, errors, types
 
+from anony.helpers import _rich
 from anony import app, config, logger
 from anony.core import emoji
 
@@ -58,6 +59,7 @@ def markup(_lang: dict, icons: bool = True) -> types.InlineKeyboardMarkup:
         if not icon_id:
             text = f"{icon} {text}"
         return types.InlineKeyboardButton(
+            style=enums.ButtonStyle.PRIMARY,
             text=text, icon_custom_emoji_id=icon_id, **kwargs
         )
 
@@ -76,6 +78,19 @@ async def prompt(message: types.Message) -> None:
     """Send the join video, hidden behind a spoiler, with the text under it."""
 
     async def send(icons: bool):
+        try:
+            return await message._client.send_rich_message(
+                chat_id=message.chat.id,
+                rich_message=types.InputRichMessage(
+                    html=f'<video src="{VIDEO}" tg-spoiler></video>'
+                    + _rich.page(TEXT).html
+                ),
+                reply_markup=markup(message.lang, icons),
+            )
+        except errors.FloodWait:
+            raise
+        except errors.RPCError as ex:
+            logger.warning("Rich message failed: %s", ex)
         await message.reply_video(
             video=VIDEO,
             has_spoiler=True,

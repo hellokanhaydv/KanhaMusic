@@ -9,8 +9,7 @@ from html import escape
 from ntgcalls import (ConnectionNotFound, TelegramServerError,
                       RTMPStreamingUnsupported, ConnectionError,
                       TransportParseException)
-from pyrogram.errors import (ChatSendMediaForbidden, ChatSendPhotosForbidden,
-                             MessageIdInvalid)
+from pyrogram.errors import RPCError
 from pyrogram.types import InputMediaPhoto, LinkPreviewOptions, Message
 from pytgcalls import PyTgCalls, exceptions, types
 from pytgcalls.pytgcalls_session import PyTgCallsSession
@@ -211,7 +210,7 @@ class TgCall(PyTgCalls):
                         )
                     else:
                         await message.edit_text(text, reply_markup=keyboard)
-                except (ChatSendMediaForbidden, ChatSendPhotosForbidden, MessageIdInvalid):
+                except RPCError:
                     if _thumb:
                         sent = await app.send_photo(
                             chat_id=chat_id,
@@ -225,6 +224,10 @@ class TgCall(PyTgCalls):
                             text=text,
                             reply_markup=keyboard,
                         )
+                    try:
+                        await message.delete()
+                    except Exception:
+                        pass
                     media.message_id = sent.id
                 self._later(self._drop_thumbnail(chat_id, media, text))
         except FileNotFoundError:
