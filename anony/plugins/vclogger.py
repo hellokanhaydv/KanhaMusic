@@ -13,6 +13,7 @@ from anony.helpers import can_manage_vc, utils
 
 INTERVAL = 10  # seconds between two looks at a voice chat
 LIMIT = 30  # names in one join or left message
+DELETE_AFTER = 6  # seconds until the logger's messages disappear
 
 _FONT = str.maketrans("abcdefghijklmnopqrstuvwxyz", "ᥲδᥴɗᥱfgɦijκᥣⲙᥒ᧐ρqrsᴛᥙ᥎ᥕ᥊yᤁ")
 
@@ -93,11 +94,12 @@ async def check(chat_id: int) -> None:
         ("Left VC", "❌", [name for key, name in before.items() if key not in now]),
     ):
         if names:
-            await app.send_message(
+            sent = await app.send_message(
                 chat_id=chat_id,
                 text=_listing(title, icon, names),
                 disable_notification=True,
             )
+            utils.delete_later(sent, delay=DELETE_AFTER)
 
 
 async def watch() -> None:
@@ -114,6 +116,11 @@ async def watch() -> None:
         await asyncio.sleep(INTERVAL)
 
 
+async def _reply(m: types.Message, text: str) -> None:
+    """Answer a command, then delete both messages."""
+    utils.delete_later(await m.reply_text(text), m, delay=DELETE_AFTER)
+
+
 @app.on_message(filters.command(["vclogger"]) & filters.group & ~app.bl_users)
 @lang.language()
 @can_manage_vc
@@ -121,7 +128,7 @@ async def _vclogger(_, m: types.Message):
     arg = m.command[1].lower() if len(m.command) > 1 else None
     if arg not in ("on", "off"):
         state = "on" if m.chat.id in enabled else "off"
-        return await utils.notice(
+        return await _reply(
             m, f"VC {font('logger is')} {state}. <code>/vclogger on|off</code>"
         )
 
@@ -132,13 +139,14 @@ async def _vclogger(_, m: types.Message):
         await db.cache.update_one(
             {"_id": "vclogger"}, {"$pull": {"chat_ids": chat_id}}
         )
-        return await m.reply_text(f"VC {font('logger is')} <b>off</b>.")
+        return await _reply(m, f"VC {font('logger is')} <b>off</b>.")
 
     try:
         seen[chat_id] = await participants(chat_id) or {}
     except Exception as ex:
         logger.warning("VC logger failed in %s: %s", chat_id, type(ex).__name__)
-        return await m.reply_text(
+        return await _reply(
+            m,
             font("The assistant is not in this group yet. Play a song once with")
             + " /play, "
             + font("then try again.")
@@ -147,7 +155,7 @@ async def _vclogger(_, m: types.Message):
     await db.cache.update_one(
         {"_id": "vclogger"}, {"$addToSet": {"chat_ids": chat_id}}, upsert=True
     )
-    await m.reply_text(f"VC {font('logger is')} <b>on</b>.")
+    await _reply(m, f"VC {font('logger is')} <b>on</b>.")
 
 
 @app.on_message(filters.command(["vcusers", "vclist"]) & filters.group & ~app.bl_users)
@@ -158,14 +166,12 @@ async def _vcusers(_, m: types.Message):
         people = await participants(m.chat.id)
     except Exception as ex:
         logger.warning("VC list failed in %s: %s", m.chat.id, type(ex).__name__)
-        return await utils.notice(
+        return await _reply(
             m, font("Could not read the voice chat. Play a song once, then try again.")
         )
     if not people:
-        return await utils.notice(m, font("Nobody is in the voice chat."))
-    await m.reply_text(
-        _listing(f"In VC: {len(people)}", "🎙", list(people.values()))
-    )
+        return await _reply(m, font("Nobody is in the voice chat."))
+    await _reply(m, _listing(f"In VC: {len(people)}", "🎙", list(people.values())))
 
 
 watcher = asyncio.create_task(watch())
