@@ -7,7 +7,7 @@ from html import escape
 
 from pyrogram import errors, filters, raw, types
 
-from anony import app, db, lang, logger
+from anony import app, config, db, lang, logger
 from anony.core import emoji
 from anony.helpers import can_manage_vc, utils
 
@@ -24,6 +24,17 @@ seen: dict[int, dict[int, str]] = {}
 
 def font(text: str) -> str:
     return text.translate(_FONT)
+
+
+def _support() -> types.InlineKeyboardMarkup:
+    """The Support button under every logger message, in the plain white style."""
+    icon = emoji.icon("👥")
+    text = font("Support") if icon else f"👥 {font('Support')}"
+    return types.InlineKeyboardMarkup(
+        [[types.InlineKeyboardButton(
+            text=text, icon_custom_emoji_id=icon, url=config.SUPPORT_CHAT
+        )]]
+    )
 
 
 async def _call_of(client, chat_id: int):
@@ -78,7 +89,8 @@ def _listing(title: str, icon: str, names: list[str]) -> str:
     lines = [f"{i}. {name}" for i, name in enumerate(names[:LIMIT], 1)]
     if len(names) > LIMIT:
         lines.append(f"+ {len(names) - LIMIT} {font('more')}")
-    return f"{emoji.premium(icon)} {font(title)}\n\n" + "\n".join(lines)
+    head = f"{emoji.premium(icon)} <u><b>{font(title)}</b></u>"
+    return head + "\n\n" + "\n".join(lines)
 
 
 async def check(chat_id: int) -> None:
@@ -98,6 +110,7 @@ async def check(chat_id: int) -> None:
                 chat_id=chat_id,
                 text=_listing(title, icon, names),
                 disable_notification=True,
+                reply_markup=_support(),
             )
             utils.delete_later(sent, delay=DELETE_AFTER)
 
@@ -118,7 +131,8 @@ async def watch() -> None:
 
 async def _reply(m: types.Message, text: str) -> None:
     """Answer a command, then delete both messages."""
-    utils.delete_later(await m.reply_text(text), m, delay=DELETE_AFTER)
+    sent = await m.reply_text(text, reply_markup=_support())
+    utils.delete_later(sent, m, delay=DELETE_AFTER)
 
 
 @app.on_message(filters.command(["vclogger"]) & filters.group & ~app.bl_users)
