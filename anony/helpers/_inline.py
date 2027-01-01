@@ -19,6 +19,7 @@ CALLBACK_ICONS = {
     "vclog on": "✅", "vclog off": "❌", "controls status": "📊",
     "controls force": "▶️", "controls pause": "⏸", "controls resume": "▶️",
     "settings": "⚙️", "settings play": "👮", "settings delete": "🗑",
+    "settings bio": "🛡", "bio ok": "✅",
     "lang_change": "🌐", "language": "🌐",
 }
 
@@ -199,7 +200,8 @@ class Inline:
         return self.ikm([[button]])
 
     def settings_markup(
-        self, lang: dict, admin_only: bool, cmd_delete: bool, language: str, chat_id: int
+        self, lang: dict, admin_only: bool, cmd_delete: bool, language: str, chat_id: int,
+        bio: bool = False,
     ) -> types.InlineKeyboardMarkup:
         return self.ikm(
             [
@@ -223,6 +225,12 @@ class Inline:
                         callback_data="settings",
                     ),
                     self.ikb(text=lang_codes[language], callback_data="language"),
+                ],
+                [
+                    self.ikb(
+                        text=f"Bi᧐ Liᥒκ Pr᧐ᴛᥱᥴᴛi᧐ᥒ: {'ON' if bio else 'OFF'}",
+                        callback_data="settings bio",
+                    )
                 ],
             ]
         )

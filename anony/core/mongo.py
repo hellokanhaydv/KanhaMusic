@@ -30,6 +30,9 @@ class MongoDB:
         self.cache = self.db.cache
         self.logger = False
 
+        self.bio = {}
+        self.biodb = self.db.bioprotect
+
         self.assistant = {}
         self.assistantdb = self.db.assistant
 
@@ -117,6 +120,35 @@ class MongoDB:
             await self.authdb.update_one(
                 {"_id": chat_id}, {"$pull": {"user_ids": user_id}}
             )
+
+    # BIO LINK PROTECTION METHODS
+    async def get_bio(self, chat_id: int) -> dict:
+        if chat_id not in self.bio:
+            doc = await self.biodb.find_one({"_id": chat_id}) or {}
+            self.bio.setdefault(
+                chat_id,
+                {
+                    "on": doc.get("on", False),
+                    "approved": set(doc.get("approved", [])),
+                    "muted": set(doc.get("muted", [])),
+                },
+            )
+        return self.bio[chat_id]
+
+    async def set_bio(self, chat_id: int, on: bool) -> None:
+        (await self.get_bio(chat_id))["on"] = on
+        await self.biodb.update_one({"_id": chat_id}, {"$set": {"on": on}}, upsert=True)
+
+    async def set_bio_user(
+        self, chat_id: int, field: str, user_id: int, add: bool
+    ) -> None:
+        """Put a user on, or take them off, the "approved" or "muted" list."""
+        users = (await self.get_bio(chat_id))[field]
+        users.add(user_id) if add else users.discard(user_id)
+        op = "$addToSet" if add else "$pull"
+        await self.biodb.update_one(
+            {"_id": chat_id}, {op: {field: user_id}}, upsert=True
+        )
 
     # ASSISTANT METHODS
     async def set_assistant(self, chat_id: int) -> int:

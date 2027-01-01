@@ -98,7 +98,8 @@ async def settings(_, message: types.Message):
     await message.reply_text(
         text=message.lang["start_settings"].format(message.chat.title),
         reply_markup=buttons.settings_markup(
-            message.lang, admin_only, cmd_delete, _language, message.chat.id
+            message.lang, admin_only, cmd_delete, _language, message.chat.id,
+            (await db.get_bio(message.chat.id))["on"],
         ),
         quote=True,
     )

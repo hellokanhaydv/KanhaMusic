@@ -244,9 +244,21 @@ async def _settings_cb(_, query: types.CallbackQuery):
     cmd = query.data.split()
     if len(cmd) == 1:
         return await query.answer()
+    chat_id = query.message.chat.id
+    bio = (await db.get_bio(chat_id))["on"]
+    if cmd[1] == "bio":
+        if not bio:
+            from anony.plugins.bioprotect import has_rights
+
+            if not await has_rights(chat_id):
+                return await query.answer(
+                    "Give me the Delete Messages and Restrict Members admin rights first.",
+                    show_alert=True,
+                )
+        bio = not bio
+        await db.set_bio(chat_id, bio)
     await query.answer(query.lang["processing"], show_alert=True)
 
-    chat_id = query.message.chat.id
     _admin = await db.get_play_mode(chat_id)
     _delete = await db.get_cmd_delete(chat_id)
     _language = await db.get_lang(chat_id)
@@ -264,5 +276,6 @@ async def _settings_cb(_, query: types.CallbackQuery):
             _delete,
             _language,
             chat_id,
+            bio,
         )
     )
