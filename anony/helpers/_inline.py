@@ -211,14 +211,18 @@ class Inline:
                         text=lang["play_mode"] + " ➜",
                         callback_data="settings",
                     ),
-                    self.ikb(text=admin_only, callback_data="settings play"),
+                    self.ikb(
+                        text="ON" if admin_only else "OFF", callback_data="settings play"
+                    ),
                 ],
                 [
                     self.ikb(
                         text=lang["cmd_delete"] + " ➜",
                         callback_data="settings",
                     ),
-                    self.ikb(text=cmd_delete, callback_data="settings delete"),
+                    self.ikb(
+                        text="ON" if cmd_delete else "OFF", callback_data="settings delete"
+                    ),
                 ],
                 [
                     self.ikb(
@@ -239,7 +243,16 @@ class Inline:
                         callback_data="settings join",
                     )
                 ],
+                [self._support_button(chat_id not in emoji.channels)],
             ]
+        )
+
+    def _support_button(self, premium: bool) -> types.InlineKeyboardButton:
+        """Support link without a style, so it stays white next to the blue toggles."""
+        icon_id = emoji.icon("👥") if premium else None
+        text = "Sᥙρρ᧐rᴛ" if icon_id else "👥 Sᥙρρ᧐rᴛ"
+        return types.InlineKeyboardButton(
+            text=text, icon_custom_emoji_id=icon_id, url=config.SUPPORT_CHAT
         )
 
     def start_key(
