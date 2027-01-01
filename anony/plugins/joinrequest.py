@@ -4,12 +4,14 @@
 
 from html import escape
 
-from pyrogram import types
+from pyrogram import errors, filters, types
 
 from anony import app, config, db, lang, logger
 from anony.core.emoji import decorate
-from anony.helpers import buttons
+from anony.helpers import buttons, utils
+from anony.helpers._font import font
 from anony.helpers._media import send_media
+from anony.plugins.bioprotect import is_group_admin
 
 
 @app.on_chat_join_request(~app.bl_users)
@@ -18,6 +20,7 @@ async def join_request_welcome(_, request: types.ChatJoinRequest):
     if not user or request.chat.id in db.blacklisted:
         return
 
+    await ask_admins(request)
     try:
         _lang = await lang.get_lang(request.chat.id)
         group_title = escape(request.chat.title or "ᴛɦis gr᧐ᥙρ")
@@ -44,3 +47,63 @@ async def join_request_welcome(_, request: types.ChatJoinRequest):
         )
     except Exception as ex:
         logger.warning(f"Join request welcome failed for {user.id}: {type(ex).__name__}")
+
+
+async def ask_admins(request: types.ChatJoinRequest) -> None:
+    """Put the request in the group, for an admin to approve or unapprove."""
+    chat_id, user = request.chat.id, request.from_user
+    if not await db.get_join_card(chat_id):
+        return
+    row = [
+        buttons.ikb(text=font("Approve"), callback_data=f"join ok {user.id}"),
+        buttons.ikb(text=font("Unapprove"), callback_data=f"join no {user.id}"),
+    ]
+    try:
+        await app.send_message(
+            chat_id=chat_id,
+            text=(
+                f"🙋 <u><b>{font('New Join Request')}</b></u>\n\n"
+                f"👤 {font('Name')}: {user.mention}\n"
+                f"🆔 ID: <code>{user.id}</code>\n\n"
+                f"{font('Only admins can answer this request.')}"
+            ),
+            reply_markup=types.InlineKeyboardMarkup([row]),
+        )
+    except errors.RPCError as ex:
+        logger.warning(f"Join request card failed in {chat_id}: {type(ex).__name__}")
+
+
+@app.on_callback_query(filters.regex(r"^join (ok|no) \d+$") & ~app.bl_users)
+async def _answer_request(_, query: types.CallbackQuery):
+    chat_id, admin = query.message.chat.id, query.from_user
+    if admin.id not in app.sudoers and not await is_group_admin(chat_id, admin.id):
+        return await query.answer(
+            font("Only group admins can do that."), show_alert=True
+        )
+
+    _, choice, user_id = query.data.split()
+    approve = choice == "ok"
+    method = app.approve_chat_join_request if approve else app.decline_chat_join_request
+    try:
+        await method(chat_id, int(user_id))
+    except (errors.UserAlreadyParticipant, errors.HideRequesterMissing):
+        await query.answer(font("This request was already answered."), show_alert=True)
+        return await query.message.delete()
+    except (errors.RPCError, KeyError, ValueError) as ex:
+        logger.warning(f"Join request answer failed in {chat_id}: {type(ex).__name__}")
+        return await query.answer(
+            font("I could not do that. Check that I may invite users."),
+            show_alert=True,
+        )
+
+    await query.answer(font("Approved." if approve else "Unapproved."))
+    mark, word = ("✅", "approved") if approve else ("❌", "unapproved")
+    try:
+        await query.edit_message_text(
+            f"{mark} <a href=\"tg://user?id={user_id}\">{user_id}</a> "
+            f"{font(word + ' by')} {admin.mention}.",
+            reply_markup=types.InlineKeyboardMarkup([]),
+        )
+        utils.delete_later(query.message, delay=8)
+    except errors.RPCError:
+        pass

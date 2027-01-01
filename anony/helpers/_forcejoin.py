@@ -6,6 +6,7 @@ import re
 from pyrogram import enums, errors, types
 
 from anony.helpers import _rich
+from anony.helpers._font import font
 from anony import app, config, logger
 from anony.core import emoji
 
@@ -16,7 +17,7 @@ TEXT = (
     "B᧐ᴛ ᥙsᥱ κᥲrᥒᥱ sᥱ ρᥱɦᥣᥱ ɦᥲⲙᥲrᥲ Ᏽr᧐ᥙρ 𑀝ɦᥲᥒᥒᥱᥣ j᧐iᥒ κᥲrᥱ..!!\n\n"
     "J᧐iᥒ κᥲrᥒᥱ κᥱ δᥲᥲɗ Vᥱrify Pᥱr 𑀝ᥣiᥴκ 𐌺ᥲrᥱ..!!"
 )
-NOT_JOINED = "Pehle group aur channel dono join karein, phir Verify dabayein."
+NOT_JOINED = font("Pehle group aur channel dono join karein, phir Verify dabayein.")
 
 
 def _username(link: str) -> str | None:

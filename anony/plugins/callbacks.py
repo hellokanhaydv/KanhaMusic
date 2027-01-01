@@ -12,6 +12,7 @@ from anony import anon, app, config, db, lang, queue, tg, yt
 from anony.core.emoji import plain
 from anony.helpers._media import edit_media
 from anony.helpers import Track, admin_check, buttons, can_manage_vc, utils
+from anony.helpers._font import font
 
 
 @app.on_callback_query(filters.regex("^cancel_dl") & ~app.bl_users)
@@ -244,9 +245,25 @@ async def _settings_cb(_, query: types.CallbackQuery):
     cmd = query.data.split()
     if len(cmd) == 1:
         return await query.answer()
+    chat_id = query.message.chat.id
+    bio = (await db.get_bio(chat_id))["on"]
+    if cmd[1] == "bio":
+        if not bio:
+            from anony.plugins.bioprotect import has_rights
+
+            if not await has_rights(chat_id):
+                return await query.answer(
+                    font("Give me the Delete Messages and Restrict Members admin rights first."),
+                    show_alert=True,
+                )
+        bio = not bio
+        await db.set_bio(chat_id, bio)
+    join = await db.get_join_card(chat_id)
+    if cmd[1] == "join":
+        join = not join
+        await db.set_join_card(chat_id, join)
     await query.answer(query.lang["processing"], show_alert=True)
 
-    chat_id = query.message.chat.id
     _admin = await db.get_play_mode(chat_id)
     _delete = await db.get_cmd_delete(chat_id)
     _language = await db.get_lang(chat_id)
@@ -264,5 +281,7 @@ async def _settings_cb(_, query: types.CallbackQuery):
             _delete,
             _language,
             chat_id,
+            bio,
+            join,
         )
     )

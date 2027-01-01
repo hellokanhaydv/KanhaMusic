@@ -16,9 +16,11 @@ CALLBACK_ICONS = {
     "help close": "❌", "help playback": "🎵", "help controls": "🎛",
     "help playlists": "📂", "help admins": "👮", "help general": "📌",
     "help sudoers": "👑", "help channel": "📢", "help vclogger": "🎙",
+    "help bio": "🛡", "help joinreq": "🙋", "join ok": "✅", "join no": "❌",
     "vclog on": "✅", "vclog off": "❌", "controls status": "📊",
     "controls force": "▶️", "controls pause": "⏸", "controls resume": "▶️",
     "settings": "⚙️", "settings play": "👮", "settings delete": "🗑",
+    "settings bio": "🛡", "settings join": "🙋", "bio ok": "✅",
     "lang_change": "🌐", "language": "🌐",
 }
 
@@ -145,7 +147,7 @@ class Inline:
         else:
             cbs = [
                 "playback", "controls", "playlists", "admins",
-                "general", "sudoers", "channel", "vclogger",
+                "general", "sudoers", "channel", "vclogger", "bio", "joinreq",
             ]
             buttons = [
                 self.ikb(text=_lang[f"cat_{cb}"], callback_data=f"help {cb}")
@@ -199,7 +201,8 @@ class Inline:
         return self.ikm([[button]])
 
     def settings_markup(
-        self, lang: dict, admin_only: bool, cmd_delete: bool, language: str, chat_id: int
+        self, lang: dict, admin_only: bool, cmd_delete: bool, language: str, chat_id: int,
+        bio: bool = False, join: bool = True,
     ) -> types.InlineKeyboardMarkup:
         return self.ikm(
             [
@@ -223,6 +226,18 @@ class Inline:
                         callback_data="settings",
                     ),
                     self.ikb(text=lang_codes[language], callback_data="language"),
+                ],
+                [
+                    self.ikb(
+                        text=f"Bi᧐ Liᥒκ Pr᧐ᴛᥱᥴᴛi᧐ᥒ: {'ON' if bio else 'OFF'}",
+                        callback_data="settings bio",
+                    )
+                ],
+                [
+                    self.ikb(
+                        text=f"J᧐iᥒ Rᥱqᥙᥱsᴛs: {'ON' if join else 'OFF'}",
+                        callback_data="settings join",
+                    )
                 ],
             ]
         )

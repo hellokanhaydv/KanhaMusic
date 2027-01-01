@@ -10,6 +10,7 @@ from pyrogram import errors, filters, raw, types
 from anony import app, config, db, lang, logger
 from anony.core import emoji
 from anony.helpers import buttons, can_manage_vc, utils
+from anony.helpers._font import font
 
 INTERVAL = 10  # seconds between two looks at a voice chat
 LIMIT = 30  # names in one join or left message
@@ -17,15 +18,10 @@ DELETE_AFTER = 6  # seconds until the logger's messages disappear
 MENU_AFTER = 60  # the settings message stays longer, to be tapped
 LIST_AFTER = 8  # the list of who is in the voice chat
 
-_FONT = str.maketrans("abcdefghijklmnopqrstuvwxyz", "ᥲδᥴɗᥱfgɦijκᥣⲙᥒ᧐ρqrsᴛᥙ᥎ᥕ᥊yᤁ")
 
 enabled: set[int] = set()
 # chat id -> {user id: name} seen last time; missing until the first look
 seen: dict[int, dict[int, str]] = {}
-
-
-def font(text: str) -> str:
-    return text.translate(_FONT)
 
 
 def _support() -> types.InlineKeyboardMarkup:
@@ -104,8 +100,8 @@ async def check(chat_id: int) -> None:
         return
 
     for title, icon, names in (
-        ("#ᴊᴏɪɴᴇᴅᴠᴄ", "✅", [name for key, name in now.items() if key not in before]),
-        ("#ʟᴇꜰᴛᴠᴄ", "❌", [name for key, name in before.items() if key not in now]),
+        ("#JoinedVC", "✅", [name for key, name in now.items() if key not in before]),
+        ("#LeftVC", "❌", [name for key, name in before.items() if key not in now]),
     ):
         if names:
             sent = await app.send_message(
@@ -145,7 +141,7 @@ async def switch(chat_id: int, on: bool) -> str:
         await db.cache.update_one(
             {"_id": "vclogger"}, {"$pull": {"chat_ids": chat_id}}
         )
-        return f"VC {font('logger is')} <b>off</b>."
+        return f"VC {font('logger is')} <b>{font('off')}</b>."
 
     try:
         seen[chat_id] = await participants(chat_id) or {}
@@ -160,12 +156,12 @@ async def switch(chat_id: int, on: bool) -> str:
     await db.cache.update_one(
         {"_id": "vclogger"}, {"$addToSet": {"chat_ids": chat_id}}, upsert=True
     )
-    return f"VC {font('logger is')} <b>on</b>."
+    return f"VC {font('logger is')} <b>{font('on')}</b>."
 
 
 def _menu(chat_id: int) -> tuple[str, types.InlineKeyboardMarkup]:
     """The settings message: whether it is on, with Enable and Disable."""
-    state = "on ✅" if chat_id in enabled else "off ❌"
+    state = f"{font('on')} ✅" if chat_id in enabled else f"{font('off')} ❌"
     text = f"{emoji.premium('🎙')} <u><b>VC {font('Logger')}</b></u>\n\n{font('Status')}: <b>{state}</b>"
     row = [
         buttons.ikb(text=font("Enable"), callback_data="vclog on"),
@@ -201,7 +197,7 @@ async def _vclog_button(_, query: types.CallbackQuery):
         sent = await query.message.reply_text(result, reply_markup=_support())
         return utils.delete_later(sent, delay=DELETE_AFTER)
 
-    await query.answer(f"VC logger {'on' if on else 'off'}")
+    await query.answer(f"VC {font('logger')} {font('on' if on else 'off')}")
     text, markup = _menu(chat_id)
     try:
         await query.edit_message_text(text=text, reply_markup=markup)

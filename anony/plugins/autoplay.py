@@ -2,6 +2,7 @@ from pyrogram import filters, types
 
 from anony import app, db, lang
 from anony.helpers import can_manage_vc
+from anony.helpers._font import font
 
 
 @app.on_message(filters.command(["autoplay"]) & filters.group & ~app.bl_users)
@@ -15,4 +16,4 @@ async def _autoplay(_, m: types.Message):
         await db.toggle_autoplay(m.chat.id)
 
     state = "on" if m.chat.id in db.autoplay else "off"
-    await m.reply_text(f"Aᥙᴛ᧐ρᥣᥲy is <b>{state}</b>.")
+    await m.reply_text(f"Aᥙᴛ᧐ρᥣᥲy is <b>{font(state)}</b>.")
