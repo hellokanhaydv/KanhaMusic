@@ -33,7 +33,31 @@ CHANNEL_LINES = {
     "/cplay ": "🎵", "/cplayforce": "⚡", "/cpause": "⏸", "/cresume": "▶️",
     "/cskip": "⏭", "/cstop": "⏹", "1.": "🎙", "2.": "👮", "3.": "✅",
 }
-INLINE = ("🎙", "🥀", "🎧", "🎋", "⁉️", "ℹ️", "🎶", "✅", "✨")
+
+# plain emoji -> the sticker of the TgAndroidIcons pack that suits it
+PICKS = {
+    "👋": 5994750571041525522, "⚙": 5877260593903177342, "🎵": 5891249688933305846,
+    "🎶": 5915480455603295660, "🎧": 6007938409857815902, "🎛": 5875431869842985304,
+    "📂": 6017174676898321263, "👮": 5778423822940114949, "📌": 5796440171364749940,
+    "👑": 5807868868886009920, "🔎": 5874960879434338403, "📥": 5877307202888273539,
+    "📝": 5875462364110787088, "⏭": 5875506366050734240, "▶": 5775981206319402773,
+    "⏹": 5778335621491723621, "🔁": 6005843436479975944, "⏳": 5776213190387961618,
+    "🏓": 5843553939672274145, "⚡": 5936130851635990622, "📊": 5931472654660800739,
+    "🔥": 6008104758236156926, "📢": 5771695636411847302, "ℹ": 5879785854284599288,
+    "⚠": 5881702736843511327, "🚫": 5872829476143894491, "🔇": 5890838600433536921,
+    "📛": 5775887550262546277, "📨": 5951665980273858529, "❌": 5778527486270770928,
+    "✅": 5776375003280838798, "✔": 5825794181183836432, "🎙": 5897853622057700958,
+    "🥀": 5967574255670399788, "🎋": 5967574255670399788, "⁉": 5873121512445187130,
+    "❓": 5873121512445187130, "✨": 5785326857587003471, "👤": 5886412370347036129,
+    "👥": 5942877472163892475, "🔙": 5877629862306385808, "🛡": 5931409969613116639,
+    "🙋": 5906995262378741881, "🗑": 5879915802815107172, "🌐": 5879585266426973039,
+    "📋": 5877301185639091664, "➕": 5775937998948404844, "🎬": 6005986106703613755,
+    "🆔": 5936017305585586269,
+}
+# an emoji, or a premium one already in place, which is left alone
+_SWAP = re.compile(
+    r"(<(emoji|tg-emoji)\b[^>]*>.*?</\2>)|(" + "|".join(PICKS) + ")\ufe0f?"
+)
 
 _pack: list[tuple[str, int]] = []
 # Telegram shows no custom emoji in channels, so their buttons use plain ones
@@ -41,23 +65,21 @@ channels: set[int] = set()
 
 
 def premium(emoji: str) -> str:
-    """Return the pack's version of an emoji, or the emoji itself without a pack."""
-    if not _pack:
-        return emoji
-    plain = emoji.replace("\ufe0f", "")
-    alt, doc_id = next(
-        (item for item in _pack if item[0].replace("\ufe0f", "") == plain),
-        # not in the pack: use a fixed pick so each spot always looks the same
-        _pack[sum(map(ord, plain)) % len(_pack)],
+    """Return the pack's version of an emoji, or the emoji itself without one."""
+    key = emoji.replace("\ufe0f", "")
+    picked = PICKS.get(key)
+    found = next((item for item in _pack if item[1] == picked), None) or next(
+        (item for item in _pack if item[0].replace("\ufe0f", "") == key), None
     )
-    return f'<emoji id="{doc_id}">{alt}</emoji>'
+    if not found:
+        return emoji
+    return f'<emoji id="{found[1]}">{found[0]}</emoji>'
 
 
 def icon(emoji: str) -> str | None:
-    """Custom emoji id to show on a button, or None without a pack."""
-    if not _pack:
-        return None
-    return premium(emoji).split('"')[1]
+    """Custom emoji id to show on a button, or None if the pack has none."""
+    tag = premium(emoji)
+    return tag.split('"')[1] if tag != emoji else None
 
 
 def alt(doc_id: str) -> str | None:
@@ -96,10 +118,10 @@ def channel_help(text: str) -> str:
 
 
 def decorate(text: str) -> str:
-    for emoji in INLINE:
-        if emoji in text:
-            text = text.replace(emoji, premium(emoji))
-    return text
+    """Swap every emoji in a message for the pack's version."""
+    if not _pack:
+        return text
+    return _SWAP.sub(lambda m: m[1] or premium(m[3]), text)
 
 
 async def load() -> None:

@@ -44,7 +44,7 @@ class Config:
         self.THUMB_GEN: bool = getenv("THUMB_GEN", "True").lower() == "true"
         self.VIDEO_PLAY: bool = getenv("VIDEO_PLAY", "True").lower() == "true"
 
-        self.EMOJI_PACK = getenv("EMOJI_PACK", "peachgomaemoji")
+        self.EMOJI_PACK = getenv("EMOJI_PACK", "TgAndroidIcons")
 
         self.LANG_CODE = getenv("LANG_CODE", "en")
 

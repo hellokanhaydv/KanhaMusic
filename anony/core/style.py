@@ -2,7 +2,7 @@
 # Buttons and pop-up alerts are plain text in Telegram and stay as they are.
 
 
-from pyrogram import raw
+from pyrogram import enums, raw
 
 
 def _outside(start: int, end: int, ranges: list) -> list[tuple[int, int]]:
@@ -69,7 +69,13 @@ def apply(client) -> None:
     """Style everything that goes through the client's text parser."""
     parse = client.parser.parse
 
+    html = (None, enums.ParseMode.DEFAULT, enums.ParseMode.HTML)
+
     async def styled(text, mode=None):
+        if mode in html and isinstance(text, str):
+            from anony.core import emoji  # late: it needs the client being built
+
+            text = emoji.decorate(text)
         result = await parse(text, mode)
         return {
             "message": result["message"],

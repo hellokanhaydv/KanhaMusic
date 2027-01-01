@@ -48,7 +48,9 @@ def _page(text: str):
     # imported late: the helpers need the client that is still being built here
     from anony.helpers import _rich
 
-    return _rich.page(text)
+    from anony.core import emoji
+
+    return _rich.page(emoji.decorate(text))
 
 
 def _button(button) -> str | None:
