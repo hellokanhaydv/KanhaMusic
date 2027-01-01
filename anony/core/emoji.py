@@ -18,7 +18,7 @@ ICONS = {
     "play_resumed": "▶️", "play_skipped": "⏭", "play_replayed": "🔁",
     "play_stopped": "⏹", "playlist_queued": "📝", "queue_curr": "🎧",
     "pl_title": "📂", "pinging": "⏳", "ping_pong": "🏓", "stats_user": "📊",
-    "auto_promo": "🔥", "h_channel": "📢", "h_vclogger": None, "play_again": "🔁",
+    "auto_promo": "🔥", "h_channel": "📢", "h_vclogger": None, "h_bio": None, "h_joinreq": None, "play_again": "🔁",
     "cplay_usage": "ℹ️", "play_usage": "ℹ️", "cplay_need_admin": "⚠️",
     "admin_required": "⚠️", "play_admin": "👮", "user_no_perms": "🚫",
     "not_playing": "🔇", "play_already_paused": "⚠️", "play_not_paused": "⚠️",

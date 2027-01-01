@@ -6,6 +6,7 @@ from html import escape
 from pyrogram import enums, errors, filters, types
 
 from anony import app, db, logger
+from anony.helpers._font import font
 
 
 async def group_line(chat_id: int) -> str | None:
@@ -27,7 +28,7 @@ async def group_line(chat_id: int) -> str | None:
             try:
                 link = await app.export_chat_invite_link(chat_id)
             except Exception:
-                link = "link nahi mila (bot ko invite users wala admin banayein)"
+                link = font("link nahi mila (bot ko invite users wala admin banayein)")
     return f"{escape(chat.title or str(chat_id))}\n<code>{chat_id}</code>\n{link}"
 
 
@@ -35,7 +36,7 @@ async def send_group_link(chat_id: int) -> None:
     """Tell the owner about a group the bot was added to."""
     try:
         if line := await group_line(chat_id):
-            await app.send_message(app.owner, f"Bot is group mein add hai:\n\n{line}")
+            await app.send_message(app.owner, f"{font('Bot is group mein add hai')}:\n\n{line}")
     except Exception as ex:
         logger.warning(f"Group link not sent to owner: {type(ex).__name__}")
 
@@ -57,7 +58,7 @@ async def _made_admin(_, update: types.ChatMemberUpdated):
 async def _gclink(_, m: types.Message):
     # always answer in private: the links must not show up in a group
     owner = m.from_user.id
-    await app.send_message(owner, "Group links nikal raha hoon...")
+    await app.send_message(owner, font("Group links nikal raha hoon..."))
 
     text, total = "", 0
     for chat_id in list(await db.get_chats()):
@@ -72,4 +73,4 @@ async def _gclink(_, m: types.Message):
 
     if text:
         await app.send_message(owner, text)
-    await app.send_message(owner, f"Total groups: {total}")
+    await app.send_message(owner, f"{font('Total groups')}: {total}")

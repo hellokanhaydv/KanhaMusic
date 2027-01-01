@@ -1,5 +1,5 @@
-# Bio link protection: a member whose profile carries a channel or a link has
-# their message deleted, and is muted unless an admin approves them in time.
+# Bio link protection: a member with a link in their bio, or in the last post of
+# the channel on their profile, has their message deleted, and is muted unless an admin approves them in time.
 
 
 import asyncio
@@ -11,12 +11,12 @@ from pyrogram import enums, errors, filters, raw, types
 
 from anony import app, db, logger, userbot
 from anony.helpers import buttons, utils
+from anony.helpers._font import font
 
 APPROVE_WITHIN = 10  # seconds an admin has to press Approve
 PROFILE_TTL = 60  # seconds a looked-up profile is reused
 CACHE_SIZE = 10000
 
-_FONT = str.maketrans("abcdefghijklmnopqrstuvwxyz", "ᥲδᥴɗᥱfgɦijκᥣⲙᥒ᧐ρqrsᴛᥙ᥎ᥕ᥊yᤁ")
 
 # a link, a username, or a bare domain; e-mail addresses are left alone
 PROMO = re.compile(
@@ -39,21 +39,66 @@ admins_seen: dict[tuple[int, int], float] = {}
 complained: dict[int, float] = {}  # chat id -> last "give me permissions"
 
 
-def font(text: str) -> str:
-    return text.translate(_FONT)
-
-
 def _mention(user_id: int, name: str | None) -> str:
     return f'<a href="tg://user?id={user_id}">{escape(name or str(user_id))}</a>'
 
 
+def _promo_in(message) -> bool:
+    """A link or username in the text, behind a word, or on a button."""
+    if PROMO.search(getattr(message, "message", None) or ""):
+        return True
+    links = (raw.types.MessageEntityTextUrl, raw.types.MessageEntityUrl,
+             raw.types.MessageEntityMention)
+    if any(isinstance(e, links) for e in getattr(message, "entities", None) or []):
+        return True
+    rows = getattr(getattr(message, "reply_markup", None), "rows", None) or []
+    return any(getattr(button, "url", None) for row in rows for button in row.buttons)
+
+
+async def _last_post_promotes(result) -> bool:
+    """Whether the newest post of the profile's channel carries a link."""
+    full = result.full_user
+    last = full.personal_channel_message
+    channel = next(
+        (c for c in result.chats if c.id == full.personal_channel_id), None
+    )
+    if not last or not channel:
+        return False
+    # an album is several messages and any of them may hold the caption
+    ids = [raw.types.InputMessageID(id=i) for i in range(max(1, last - 9), last + 1)]
+    try:
+        posts = (
+            await app.invoke(
+                raw.functions.channels.GetMessages(
+                    channel=raw.types.InputChannel(
+                        channel_id=channel.id, access_hash=channel.access_hash
+                    ),
+                    id=ids,
+                )
+            )
+        ).messages
+    except Exception as ex:
+        logger.warning("Bio channel check failed: %s", type(ex).__name__)
+        return False
+    newest = next((p for p in posts if p.id == last), None)
+    if not newest:
+        return False
+    album = getattr(newest, "grouped_id", None)
+    return any(
+        _promo_in(p)
+        for p in posts
+        if p is newest or (album and getattr(p, "grouped_id", None) == album)
+    )
+
+
 async def _read_profile(user_id: int) -> str | None:
     peer = await app.resolve_peer(user_id)
-    full = (await app.invoke(raw.functions.users.GetFullUser(id=peer))).full_user
-    if full.personal_channel_id:
-        reason = "a channel linked to the profile"
-    elif full.about and PROMO.search(full.about):
+    result = await app.invoke(raw.functions.users.GetFullUser(id=peer))
+    full = result.full_user
+    if full.about and PROMO.search(full.about):
         reason = "a link or username in the bio"
+    elif full.personal_channel_id and await _last_post_promotes(result):
+        reason = "a link in the last post of the profile's channel"
     else:
         reason = None
     profiles[user_id] = (monotonic(), reason)
@@ -211,10 +256,10 @@ async def _approve_button(_, query: types.CallbackQuery):
     chat_id = query.message.chat.id
     admin_id = query.from_user.id
     if admin_id not in app.sudoers and not await is_group_admin(chat_id, admin_id):
-        return await query.answer("Only group admins can approve.", show_alert=True)
+        return await query.answer(font("Only group admins can approve."), show_alert=True)
 
     await approve(chat_id, int(query.data.split()[2]))
-    await query.answer("Approved.")
+    await query.answer(font("Approved."))
     try:
         await query.message.delete()
     except errors.RPCError:

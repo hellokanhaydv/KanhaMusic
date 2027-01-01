@@ -129,6 +129,7 @@ class MongoDB:
                 chat_id,
                 {
                     "on": doc.get("on", False),
+                    "join": doc.get("join", True),
                     "approved": set(doc.get("approved", [])),
                     "muted": set(doc.get("muted", [])),
                 },
@@ -148,6 +149,16 @@ class MongoDB:
         op = "$addToSet" if add else "$pull"
         await self.biodb.update_one(
             {"_id": chat_id}, {op: {field: user_id}}, upsert=True
+        )
+
+    # JOIN REQUEST CARD, on unless a group turns it off
+    async def get_join_card(self, chat_id: int) -> bool:
+        return (await self.get_bio(chat_id))["join"]
+
+    async def set_join_card(self, chat_id: int, on: bool) -> None:
+        (await self.get_bio(chat_id))["join"] = on
+        await self.biodb.update_one(
+            {"_id": chat_id}, {"$set": {"join": on}}, upsert=True
         )
 
     # ASSISTANT METHODS

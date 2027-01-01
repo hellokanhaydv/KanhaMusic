@@ -100,6 +100,7 @@ async def settings(_, message: types.Message):
         reply_markup=buttons.settings_markup(
             message.lang, admin_only, cmd_delete, _language, message.chat.id,
             (await db.get_bio(message.chat.id))["on"],
+            await db.get_join_card(message.chat.id),
         ),
         quote=True,
     )
