@@ -30,9 +30,18 @@ async def reply_media(message: types.Message, url: str, **kwargs) -> types.Messa
         raise
     except errors.RPCError as ex:
         logger.warning("Rich message failed: %s", ex)
+    # Message.reply_* always quotes, so an unquoted answer is a plain send
+    if not quote:
+        return await send_media(
+            message._client,
+            message.chat.id,
+            url,
+            message_thread_id=message.message_thread_id,
+            **kwargs,
+        )
     if _is_video(url):
-        return await message.reply_animation(animation=url, quote=quote, **kwargs)
-    return await message.reply_photo(photo=url, quote=quote, **kwargs)
+        return await message.reply_animation(animation=url, **kwargs)
+    return await message.reply_photo(photo=url, **kwargs)
 
 
 async def send_media(client, chat_id: int, url: str, **kwargs) -> types.Message:

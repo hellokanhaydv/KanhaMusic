@@ -21,7 +21,6 @@ async def _help(_, m: types.Message):
         config.START_IMG,
         caption=m.lang["help_menu"],
         reply_markup=buttons.help_markup(m.lang),
-        quote=True,
     )
 
 
@@ -102,7 +101,6 @@ async def settings(_, message: types.Message):
             (await db.get_bio(message.chat.id))["on"],
             await db.get_join_card(message.chat.id),
         ),
-        quote=True,
     )
 
 
