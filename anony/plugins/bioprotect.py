@@ -266,19 +266,40 @@ async def _approve_button(_, query: types.CallbackQuery):
         pass
 
 
+async def sent_by_admin(m: types.Message) -> bool:
+    # an anonymous admin writes as the group itself
+    if m.sender_chat and m.sender_chat.id == m.chat.id:
+        return True
+    user = m.from_user
+    return bool(
+        user and (user.id in app.sudoers or await is_group_admin(m.chat.id, user.id))
+    )
+
+
+@app.on_message(filters.command("biolink") & filters.group & ~app.bl_users)
+async def _toggle_command(_, m: types.Message):
+    if not await sent_by_admin(m):
+        return await utils.notice(m, font("Only group admins can do that."))
+
+    choice = m.command[1].lower() if len(m.command) > 1 else None
+    if choice not in ("on", "off"):
+        state = "ON" if (await db.get_bio(m.chat.id))["on"] else "OFF"
+        return await utils.notice(
+            m, f"🛡 {font('Bio Link Protection is')} {state}.\n<code>/biolink on|off</code>"
+        )
+    if choice == "on" and not await has_rights(m.chat.id):
+        return await utils.notice(
+            m, font("Give me the Delete Messages and Restrict Members admin rights first.")
+        )
+    await db.set_bio(m.chat.id, choice == "on")
+    await utils.notice(m, f"🛡 {font('Bio Link Protection is now')} {choice.upper()}.")
+
+
 @app.on_message(
     filters.command(["bioapprove", "biounapprove"]) & filters.group & ~app.bl_users
 )
 async def _approve_command(_, m: types.Message):
-    # an anonymous admin writes as the group itself
-    anonymous = m.sender_chat and m.sender_chat.id == m.chat.id
-    if not anonymous and not (
-        m.from_user
-        and (
-            m.from_user.id in app.sudoers
-            or await is_group_admin(m.chat.id, m.from_user.id)
-        )
-    ):
+    if not await sent_by_admin(m):
         return await utils.notice(m, font("Only group admins can do that."))
 
     user = await utils.extract_user(m)
