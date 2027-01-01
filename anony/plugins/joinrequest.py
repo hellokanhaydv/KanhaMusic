@@ -11,7 +11,7 @@ from anony.core.emoji import decorate
 from anony.helpers import buttons, utils
 from anony.helpers._font import font
 from anony.helpers._media import send_media
-from anony.plugins.bioprotect import is_group_admin
+from anony.plugins.bioprotect import is_group_admin, sent_by_admin
 
 
 @app.on_chat_join_request(~app.bl_users)
@@ -71,6 +71,21 @@ async def ask_admins(request: types.ChatJoinRequest) -> None:
         )
     except errors.RPCError as ex:
         logger.warning(f"Join request card failed in {chat_id}: {type(ex).__name__}")
+
+
+@app.on_message(filters.command("joinrequest") & filters.group & ~app.bl_users)
+async def _toggle_command(_, m: types.Message):
+    if not await sent_by_admin(m):
+        return await utils.notice(m, font("Only group admins can do that."))
+
+    choice = m.command[1].lower() if len(m.command) > 1 else None
+    if choice not in ("on", "off"):
+        state = "ON" if await db.get_join_card(m.chat.id) else "OFF"
+        return await utils.notice(
+            m, f"🙋 {font('Join request messages are')} {state}.\n<code>/joinrequest on|off</code>"
+        )
+    await db.set_join_card(m.chat.id, choice == "on")
+    await utils.notice(m, f"🙋 {font('Join request messages are now')} {choice.upper()}.")
 
 
 @app.on_callback_query(filters.regex(r"^join (ok|no) \d+$") & ~app.bl_users)
