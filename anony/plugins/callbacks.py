@@ -257,7 +257,7 @@ async def _settings_cb(_, query: types.CallbackQuery):
 
             if not await has_rights(chat_id):
                 return await query.answer(
-                    font("Give me the Delete Messages and Restrict Members admin rights first."),
+                    font("Give me the Delete Messages admin right first."),
                     show_alert=True,
                 )
         bio = not bio

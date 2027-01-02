@@ -35,9 +35,6 @@ class Config:
         self.SUPPORT_CHANNEL = getenv("SUPPORT_CHANNEL", "https://t.me/Kanha_Beats")
         self.SUPPORT_CHAT = getenv("SUPPORT_CHAT", "https://t.me/+0_T2nS0j4LA1YmY1")
 
-        # extra chat to force-join, for a support link that is a private invite
-        self.FORCE_JOIN_CHAT = int(getenv("FORCE_JOIN_CHAT", 0))
-
         self.AUTO_LEAVE: bool = getenv("AUTO_LEAVE", "False").lower() == "true"
         self.AUTO_END: bool = getenv("AUTO_END", "False").lower() == "true"
     
