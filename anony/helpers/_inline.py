@@ -16,12 +16,23 @@ CALLBACK_ICONS = {
     "help close": "❌", "help playback": "🎵", "help controls": "🎛",
     "help playlists": "📂", "help admins": "👮", "help general": "📌",
     "help sudoers": "👑", "help channel": "📢", "help vclogger": "🎙",
-    "help bio": "🛡", "help joinreq": "🙋", "join ok": "✅", "join no": "❌",
+    "help bio": "🛡", "help joinreq": "🙋",
+    "help investigator": "🕵️", "help antispam": "🛡", "help analytics": "📊",
+    "help adminpanel": "⚙️", "help page 2": "➡️", "help page 1": "🔙",
+    "panel": "⚙️", "prot": "🛡", "prot endraid": "✅", "gs": "📊", "gs close": "❌",
+    "inv": "🕵️", "inv close": "❌", "adm": "✅", "panel close": "❌", "panel home": "🔙", "join ok": "✅", "join no": "❌",
     "vclog on": "✅", "vclog off": "❌", "controls status": "📊",
     "controls force": "▶️", "controls pause": "⏸", "controls resume": "▶️",
     "settings": "⚙️", "settings play": "👮", "settings delete": "🗑",
     "settings bio": "🛡", "settings join": "🙋", "bio ok": "✅",
     "lang_change": "🌐", "language": "🌐",
+}
+
+
+HELP_PAGES = {
+    1: ["playback", "controls", "playlists", "admins",
+        "general", "sudoers", "channel", "vclogger"],
+    2: ["bio", "joinreq", "investigator", "antispam", "analytics", "adminpanel"],
 }
 
 
@@ -135,25 +146,26 @@ class Inline:
         return self.ikm(keyboard)
 
     def help_markup(
-        self, _lang: dict, back: bool = False
+        self, _lang: dict, back: bool = False, page: int = 1
     ) -> types.InlineKeyboardMarkup:
         if back:
             rows = [
                 [
-                    self.ikb(text=_lang["back"], callback_data="help back"),
+                    self.ikb(text=_lang["back"], callback_data=f"help back {page}"),
                     self.ikb(text=_lang["close"], callback_data="help close"),
                 ]
             ]
         else:
-            cbs = [
-                "playback", "controls", "playlists", "admins",
-                "general", "sudoers", "channel", "vclogger", "bio", "joinreq",
-            ]
+            cbs = HELP_PAGES[page]
             buttons = [
                 self.ikb(text=_lang[f"cat_{cb}"], callback_data=f"help {cb}")
                 for cb in cbs
             ]
             rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
+            if page == 1:
+                rows.append([self.ikb(text=_lang["next_page"], callback_data="help page 2")])
+            else:
+                rows.append([self.ikb(text=_lang["prev_page"], callback_data="help page 1")])
             rows.append([self.ikb(text=_lang["back"], callback_data="help home")])
 
         return self.ikm(rows)
@@ -243,6 +255,7 @@ class Inline:
                         callback_data="settings join",
                     )
                 ],
+                [self.ikb(text="Aɗⲙiᥒ Pᥲᥒᥱᥣ", callback_data="panel home")],
                 [self._support_button(chat_id not in emoji.channels)],
             ]
         )
