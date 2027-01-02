@@ -1,5 +1,6 @@
 # Bio link protection: a member with a link in their bio, or in the last post of
-# the channel on their profile, has their message deleted, and is muted unless an admin approves them in time.
+# the channel on their profile, has their message deleted. If the bot may also restrict members,
+# they are muted unless an admin approves them in time.
 
 
 import asyncio
@@ -13,7 +14,7 @@ from anony import app, db, logger, userbot
 from anony.helpers import buttons, utils
 from anony.helpers._font import font
 
-APPROVE_WITHIN = 10  # seconds an admin has to press Approve
+APPROVE_WITHIN = 15  # seconds an admin has to press Approve
 PROFILE_TTL = 60  # seconds a looked-up profile is reused
 CACHE_SIZE = 10000
 
@@ -135,12 +136,22 @@ async def is_group_admin(chat_id: int, user_id: int) -> bool:
     )
 
 
-async def has_rights(chat_id: int) -> bool:
+async def _rights(chat_id: int):
     try:
-        rights = (await app.get_chat_member(chat_id, app.id)).privileges
+        return (await app.get_chat_member(chat_id, app.id)).privileges
     except errors.RPCError:
-        return False
-    return bool(rights and rights.can_delete_messages and rights.can_restrict_members)
+        return None
+
+
+async def has_rights(chat_id: int) -> bool:
+    """Deleting messages is all the protection needs to run."""
+    rights = await _rights(chat_id)
+    return bool(rights and rights.can_delete_messages)
+
+
+async def can_mute(chat_id: int) -> bool:
+    rights = await _rights(chat_id)
+    return bool(rights and rights.can_restrict_members)
 
 
 async def _say(chat_id: int, text: str, delay: int = 10, **kwargs) -> None:
@@ -158,7 +169,7 @@ async def _need_rights(chat_id: int) -> None:
     complained[chat_id] = monotonic()
     await _say(
         chat_id,
-        font("Bio Link Protection needs the Delete Messages and Restrict Members admin rights."),
+        font("Bio Link Protection needs the Delete Messages admin right, and Restrict Members to mute or unmute."),
     )
 
 
@@ -187,6 +198,8 @@ async def _countdown(chat_id: int, user_id: int, mention: str) -> None:
     pending.pop((chat_id, user_id), None)
     settings = await db.get_bio(chat_id)
     if not settings["on"] or user_id in settings["approved"]:
+        return
+    if not await can_mute(chat_id):  # delete only: nothing more to do
         return
     try:
         await app.restrict_chat_member(chat_id, user_id, types.ChatPermissions())
@@ -238,11 +251,15 @@ async def _guard(_, m: types.Message):
         pending[key] = None  # claimed before any wait, so there is one warning
         mention = _mention(user.id, user.first_name)
         pending[key] = asyncio.create_task(_countdown(chat_id, user.id, mention))
+        if await can_mute(chat_id):
+            note = f"An admin can approve within {APPROVE_WITHIN} seconds, or you will be muted."
+        else:
+            note = f"An admin can approve you within {APPROVE_WITHIN} seconds."
         await _say(
             chat_id,
             f"🛡 <u><b>{font('Bio Link Protection')}</b></u>\n\n"
             f"{mention}, {font('your message was removed: there is ' + reason)}.\n"
-            f"{font(f'An admin can approve within {APPROVE_WITHIN} seconds, or you will be muted.')}",
+            f"{font(note)}",
             delay=APPROVE_WITHIN,
             reply_markup=types.InlineKeyboardMarkup(
                 [[buttons.ikb(text=font("Approve"), callback_data=f"bio ok {user.id}")]]
@@ -289,7 +306,7 @@ async def _toggle_command(_, m: types.Message):
         )
     if choice == "on" and not await has_rights(m.chat.id):
         return await utils.notice(
-            m, font("Give me the Delete Messages and Restrict Members admin rights first.")
+            m, font("Give me the Delete Messages admin right first.")
         )
     await db.set_bio(m.chat.id, choice == "on")
     await utils.notice(m, f"🛡 {font('Bio Link Protection is now')} {choice.upper()}.")

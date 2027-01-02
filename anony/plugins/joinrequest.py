@@ -88,6 +88,34 @@ async def _toggle_command(_, m: types.Message):
     await utils.notice(m, f"🙋 {font('Join request messages are now')} {choice.upper()}.")
 
 
+@app.on_message(filters.command("approveall") & filters.group & ~app.bl_users)
+async def _approve_all(_, m: types.Message):
+    if not await sent_by_admin(m):
+        return await utils.notice(m, font("Only group admins can do that."))
+
+    # Telegram lets only a user account approve everyone, so the assistant does it
+    chat_id = m.chat.id
+    client = await db.get_client(chat_id)
+    try:
+        try:
+            await client.resolve_peer(chat_id)
+        except (errors.RPCError, KeyError, ValueError):
+            # a fresh session does not know the group until it has listed its chats
+            async for _ in client.get_dialogs():
+                pass
+        await client.approve_all_chat_join_requests(chat_id)
+    except errors.HideRequesterMissing:
+        return await utils.notice(m, font("There are no pending join requests."))
+    except (errors.RPCError, KeyError, ValueError) as ex:
+        logger.warning(f"Approve all failed in {chat_id}: {type(ex).__name__}")
+        return await utils.notice(
+            m,
+            f"{font('Add the assistant to this group as an admin with the Invite Users right, then try again.')}\n"
+            f"👤 {client.mention} (<code>{client.id}</code>)",
+        )
+    await utils.notice(m, f"✅ {font('All pending join requests are approved.')}")
+
+
 @app.on_callback_query(filters.regex(r"^join (ok|no) \d+$") & ~app.bl_users)
 async def _answer_request(_, query: types.CallbackQuery):
     chat_id, admin = query.message.chat.id, query.from_user

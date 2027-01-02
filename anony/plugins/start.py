@@ -7,7 +7,7 @@ from html import escape
 from pyrogram import enums, filters, types
 
 from anony import app, config, db, lang
-from anony.helpers import _forcejoin, buttons, utils
+from anony.helpers import buttons, utils
 from anony.helpers._media import edit_media, reply_media
 from anony.plugins.autobroadcast import send_promo
 from anony.plugins.gclink import send_group_link
@@ -30,18 +30,11 @@ def _start_pm(_lang: dict, user: types.User) -> str:
     )
 
 
-@app.on_callback_query(filters.regex("^(forcejoin|joinverify)$") & ~app.bl_users)
+@app.on_callback_query(filters.regex("^joinverify$") & ~app.bl_users)
 @lang.language()
 async def _verify(_, query: types.CallbackQuery):
     # Edit the message in place: after a join request the bot may no longer
     # be allowed to send new ones to someone who never started it.
-    # The join request button opens the start message without the force join,
-    # which applies again on their next /start.
-    if query.data == "forcejoin" and not await _forcejoin.has_joined(
-        query.from_user.id
-    ):
-        return await query.answer(_forcejoin.NOT_JOINED, show_alert=True)
-
     await query.answer()
     await edit_media(
         query.message,
@@ -58,9 +51,7 @@ async def start(_, message: types.Message):
         return await message.reply_text(message.lang["bl_user_notify"])
 
     private = message.chat.type == enums.ChatType.PRIVATE
-    if private and not await _forcejoin.has_joined(message.from_user.id):
-        await _forcejoin.prompt(message)
-    elif len(message.command) > 1 and message.command[1] == "help":
+    if len(message.command) > 1 and message.command[1] == "help":
         return await _help(_, message)
     else:
         _text = (
