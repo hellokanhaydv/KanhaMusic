@@ -24,7 +24,9 @@ def page(text: str, media: str | None = None) -> types.InputRichMessage:
         tag = "video" if media.split("?")[0].lower().endswith((".mp4", ".gif")) else "img"
         html = f'<{tag} src="{media}"></{tag}>' if tag == "video" else f'<img src="{media}"/>'
 
-    text = _tags(text).strip()
+    from anony.core import emoji  # late: this is imported while the client is built
+
+    text = _tags(emoji.decorate(text)).strip()
     head, _, rest = text.partition("\n")
     if "<u><b>" in head and head.endswith("</b></u>"):
         html += f"<h4>{head}</h4>"

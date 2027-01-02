@@ -4,7 +4,7 @@
 
 import re
 
-from pyrogram import raw
+from pyrogram import raw, types
 
 from anony import app, config, lang, logger
 
@@ -66,10 +66,32 @@ PICKS = {
     "🥇": 5794182096603847292, "🥈": 5794303034292968945,
     "🥉": 5794031944547178894,
 }
-# an emoji, or a premium one already in place, which is left alone
-_SWAP = re.compile(
-    r"(<(emoji|tg-emoji)\b[^>]*>.*?</\2>)|(" + "|".join(PICKS) + ")\ufe0f?"
+# any emoji: a flag, a keycap, or a pictograph with its skin tone and joined parts
+_ONE = (
+    "[\U0001f000-\U0001faff\u203c\u2049\u2139\u2194-\u2199\u21a9\u21aa\u231a\u231b"
+    "\u2328\u23cf\u23e9-\u23f3\u23f8-\u23fa\u24c2\u25aa\u25ab\u25b6\u25c0\u25fb-\u25fe"
+    "\u2600-\u2604\u260e\u2611\u2614\u2615\u2618\u261d\u2620\u2622\u2623\u2626\u262a"
+    "\u262e\u262f\u2638-\u263a\u2640\u2642\u2648-\u2653\u265f\u2660\u2663\u2665\u2666"
+    "\u2668\u267b\u267e\u267f\u2692-\u2697\u2699\u269b\u269c\u26a0\u26a1\u26a7\u26aa"
+    "\u26ab\u26b0\u26b1\u26bd\u26be\u26c4\u26c5\u26c8\u26ce\u26cf\u26d1\u26d3\u26d4"
+    "\u26e9\u26ea\u26f0-\u26f5\u26f7-\u26fa\u26fd\u2702\u2705\u2708-\u270d\u270f"
+    "\u2712\u2714\u2716\u271d\u2721\u2728\u2733\u2734\u2744\u2747\u274c\u274e"
+    "\u2753-\u2755\u2757\u2763\u2764\u2795-\u2797\u27a1\u27b0\u27bf\u2934\u2935"
+    "\u2b05-\u2b07\u2b1b\u2b1c\u2b50\u2b55\u3030\u303d\u3297\u3299]"
+    "[\ufe0f\U0001f3fb-\U0001f3ff]*"
 )
+EMOJI = (
+    "[\U0001f1e6-\U0001f1ff]{2}|[0-9#*]\ufe0f?\u20e3|"
+    f"{_ONE}(?:\u200d{_ONE})*"
+)
+# left alone: a premium emoji already in place, code, and the tags themselves.
+# ♡ ➜ ❏ are not emoji, but get one too
+_SWAP = re.compile(
+    rf"(<(emoji|tg-emoji|code|pre)\b[^>]*>.*?</\2>|<[^>]*>)|({EMOJI}|[♡➜❏])",
+    re.S,
+)
+# an emoji, plain or premium, with the space that follows it
+_DROP = re.compile(rf"(?:<(emoji|tg-emoji)\b[^>]*>.*?</\1>|{EMOJI}) ?")
 
 _pack: list[tuple[str, int]] = []
 # Telegram shows no custom emoji in channels, so their buttons use plain ones
@@ -77,14 +99,21 @@ channels: set[int] = set()
 
 
 def premium(emoji: str) -> str:
-    """Return the pack's version of an emoji, or the emoji itself without one."""
-    key = emoji.replace("\ufe0f", "")
-    picked = PICKS.get(key)
-    found = next((item for item in _pack if item[1] == picked), None) or next(
-        (item for item in _pack if item[0].replace("\ufe0f", "") == key), None
-    )
-    if not found:
+    """Return a premium version of an emoji: the pick, one that stands for the
+    same emoji, or sparkles. Only without any pack is it the emoji itself."""
+    if not _pack:
         return emoji
+    key = re.sub("[\ufe0f\U0001f3fb-\U0001f3ff]", "", emoji)
+
+    def by_id(doc_id):
+        return next((item for item in _pack if item[1] == doc_id), None)
+
+    found = (
+        by_id(PICKS.get(key))
+        or next((i for i in _pack if i[0].replace("\ufe0f", "") == key), None)
+        or by_id(PICKS["✨"])
+        or _pack[0]
+    )
     return f'<emoji id="{found[1]}">{found[0]}</emoji>'
 
 
@@ -99,14 +128,24 @@ def alt(doc_id: str) -> str | None:
     return next((alt for alt, i in _pack if str(i) == str(doc_id)), None)
 
 
-def plain(text: str) -> str:
-    """Drop premium emoji tags for pop-up alerts, which are plain text."""
-    return re.sub(r"</?emoji[^>]*>", "", text)
-
-
 def remove(text: str) -> str:
-    """Drop premium emoji altogether, with the space that follows each."""
-    return re.sub(r"<emoji[^>]*>[^<]*</emoji> ?", "", text)
+    """Drop emoji altogether, with the space that follows each."""
+    return _DROP.sub("", text)
+
+
+def plain(text: str) -> str:
+    """For pop-up alerts and other plain text, which can't show premium emoji."""
+    return remove(text).strip()
+
+
+_answer = types.CallbackQuery.answer
+
+
+async def _answer_plain(query, text: str = None, *args, **kwargs):
+    return await _answer(query, plain(text) if text else text, *args, **kwargs)
+
+
+types.CallbackQuery.answer = _answer_plain
 
 
 def details(text: str) -> str:

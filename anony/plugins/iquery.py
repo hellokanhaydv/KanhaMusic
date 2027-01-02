@@ -7,6 +7,7 @@ from py_yt import VideosSearch
 from pyrogram import types
 
 from anony import app
+from anony.core import emoji
 from anony.helpers import buttons
 
 
@@ -44,8 +45,8 @@ async def inline_query_handler(_, query: types.InlineQuery):
             answers.append(
                 types.InlineQueryResultPhoto(
                     photo_url=thumbnail,
-                    title=title,
-                    description=description,
+                    title=emoji.plain(title),
+                    description=emoji.plain(description),
                     caption=caption,
                     reply_markup=buttons.yt_key(link),
                 )
