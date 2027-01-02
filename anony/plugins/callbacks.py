@@ -13,6 +13,7 @@ from anony.core.emoji import plain
 from anony.helpers._media import edit_media
 from anony.helpers import Track, admin_check, buttons, can_manage_vc, utils
 from anony.helpers._font import font
+from anony.helpers._inline import HELP_PAGES
 
 
 @app.on_callback_query(filters.regex("^cancel_dl") & ~app.bl_users)
@@ -220,8 +221,10 @@ async def _help(_, query: types.CallbackQuery):
         return await query.answer(url=f"https://t.me/{app.username}?start=help")
 
     await query.answer()
-    if len(data) == 1 or data[1] == "back":
-        text, markup = query.lang["help_menu"], buttons.help_markup(query.lang)
+    if len(data) == 1 or data[1] in ("back", "page"):
+        page = int(data[2]) if len(data) > 2 and data[2] in ("1", "2") else 1
+        text = query.lang["help_menu"]
+        markup = buttons.help_markup(query.lang, page=page)
     elif data[1] == "home":
         text = query.lang["start_pm"].format(
             query.from_user.mention,
@@ -237,7 +240,8 @@ async def _help(_, query: types.CallbackQuery):
         return
     else:
         text = query.lang[f"h_{data[1]}"]
-        markup = buttons.help_markup(query.lang, True)
+        page = 2 if data[1] in HELP_PAGES[2] else 1
+        markup = buttons.help_markup(query.lang, True, page)
 
     await _show(query, text, markup)
 
