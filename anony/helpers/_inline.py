@@ -69,8 +69,10 @@ class Inline:
         self, text: str, icon: str, premium: bool = True, **kwargs
     ) -> types.InlineKeyboardButton:
         """Button with a premium emoji icon, or a plain emoji without the pack."""
+        # channels and inline results can't show premium emoji, so they get none
+        text = emoji.plain(text) or text
         icon_id = emoji.icon(icon) if premium else None
-        if not icon_id:
+        if premium and not icon_id:  # no pack loaded
             text = f"{icon} {text}"
         return types.InlineKeyboardButton(
             text=text,
@@ -88,7 +90,7 @@ class Inline:
         total = media.duration_sec
         played = min(media.time, total)
         pos = min(int(played / total * length), length - 1)
-        bar = "—" * pos + "⚪" + "—" * (length - pos - 1)
+        bar = "—" * pos + "●" + "—" * (length - pos - 1)
         return f"{fmt(played)} {bar} {fmt(total)}"
 
     def controls(
@@ -263,7 +265,7 @@ class Inline:
     def _support_button(self, premium: bool) -> types.InlineKeyboardButton:
         """Support link without a style, so it stays white next to the blue toggles."""
         icon_id = emoji.icon("👥") if premium else None
-        text = "Sᥙρρ᧐rᴛ" if icon_id else "👥 Sᥙρρ᧐rᴛ"
+        text = "Sᥙρρ᧐rᴛ" if icon_id or not premium else "👥 Sᥙρρ᧐rᴛ"
         return types.InlineKeyboardButton(
             text=text, icon_custom_emoji_id=icon_id, url=config.SUPPORT_CHAT
         )
